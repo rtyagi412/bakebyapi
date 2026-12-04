@@ -8,6 +8,7 @@ import com.techspree.bakebyapi.common.web.ApiPaths;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Null;
+import jakarta.validation.constraints.Pattern;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +34,10 @@ public class StoreController {
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
       @RequestParam(required = false) @Null(message = "sorting is not supported") @SafeText
-          String sort) {
-    return ApiResponse.ofPage(storeService.listStores(null, page, size));
+          String sort,
+      @RequestParam(required = false)
+          @Pattern(regexp = "^[0-9]{6}$", message = "must be exactly 6 digits")
+          String pincode) {
+    return ApiResponse.ofPage(storeService.listStores(pincode, page, size));
   }
 }

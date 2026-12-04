@@ -141,4 +141,55 @@ class StoreControllerTest {
         .isEqualTo("sorting is not supported");
     verifyNoInteractions(storeService);
   }
+
+  @ParameterizedTest(name = "[{index}] pincode=\"{0}\" is rejected")
+  @ValueSource(strings = {"12345", "1234567", "12345a", "<script>"})
+  @DisplayName("AC-17: a malformed pincode is 400 VALIDATION_FAILED with one error for pincode")
+  void malformedPincodeIs400(String pincode) {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores").param("pincode", pincode).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(400);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors").asArray().hasSize(1);
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("pincode");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("must be exactly 6 digits");
+    assertThat(result).bodyText().doesNotContain("<script>").doesNotContain(pincode);
+    verifyNoInteractions(storeService);
+  }
+
+  @Test
+  @DisplayName("AC-7: a valid pincode is passed through to the service and its stores returned")
+  void validPincodeIsPassedToService() {
+    // Arrange
+    StoreResponse store =
+        new StoreResponse(
+            UUID.fromString("0193a1b2-0000-7000-8000-000000000002"),
+            "Bakeby Sector 15",
+            "sector-15",
+            "Shop 12, Sector 15 Market",
+            "Near Ajronda Chowk",
+            "Faridabad",
+            "Haryana",
+            "121007",
+            "+91 129 4000 1001");
+    given(storeService.listStores("121007", 0, 20))
+        .willReturn(new PageImpl<>(List.of(store), PageRequest.of(0, 20), 1));
+
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores?pincode=121007").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).bodyJson().extractingPath("$.data").asArray().hasSize(1);
+    assertThat(result).bodyJson().extractingPath("$.data[0].code").isEqualTo("sector-15");
+    assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(1);
+    verify(storeService).listStores("121007", 0, 20);
+  }
 }

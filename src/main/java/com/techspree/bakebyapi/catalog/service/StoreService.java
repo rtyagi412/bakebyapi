@@ -27,11 +27,24 @@ public class StoreService {
    */
   @Transactional(readOnly = true)
   public Page<StoreResponse> listStores(String pincode, int page, int size) {
+    if (pincode == null) {
+      Page<StoreResponse> result =
+          storeRepository
+              .findByActiveTrue(PageRequest.of(page, size, ORDER))
+              .map(storeMapper::toResponse);
+      log.debug("Listed stores page={} size={} count={}", page, size, result.getNumberOfElements());
+      return result;
+    }
     Page<StoreResponse> result =
         storeRepository
-            .findByActiveTrue(PageRequest.of(page, size, ORDER))
+            .findActiveDeliveringTo(pincode, PageRequest.of(page, size))
             .map(storeMapper::toResponse);
-    log.debug("Listed stores page={} size={} count={}", page, size, result.getNumberOfElements());
+    log.debug(
+        "Listed stores pincode={} page={} size={} count={}",
+        pincode,
+        page,
+        size,
+        result.getNumberOfElements());
     return result;
   }
 }

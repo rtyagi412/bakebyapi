@@ -210,4 +210,91 @@ class ListStoresIntegrationTest {
     assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(11);
     assertThat(result).bodyJson().extractingPath("$.page.totalPages").isEqualTo(1);
   }
+
+  @Test
+  @DisplayName("AC-7: pincode=121007 returns only sector-15")
+  void pincodeReturnsStoresThatDeliverThere() {
+    // Act
+    MvcTestResult result = mvc.get().uri(STORES + "?pincode=121007").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data[*].code")
+        .asArray()
+        .containsExactly("sector-15");
+    assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(1);
+    assertThat(result).bodyJson().extractingPath("$.page.totalPages").isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("AC-8: pincode=121001 returns only nit-1, not sector-21c located there")
+  void storeLocatedInPincodeButNotDeliveringIsExcluded() {
+    // Act
+    MvcTestResult result = mvc.get().uri(STORES + "?pincode=121001").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data[*].code")
+        .asArray()
+        .containsExactly("nit-1");
+    assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("AC-9: pincode=121004 (ballabgarh zone inactive) is 200 with empty data")
+  void inactiveZoneIsExcluded() {
+    // Act
+    MvcTestResult result = mvc.get().uri(STORES + "?pincode=121004").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).bodyJson().extractingPath("$.data").asArray().isEmpty();
+    assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(0);
+  }
+
+  @Test
+  @DisplayName("AC-10: pincode=999999 is 200 with empty data and totalElements 0")
+  void unknownPincodeIsEmpty() {
+    // Act
+    MvcTestResult result = mvc.get().uri(STORES + "?pincode=999999").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).bodyJson().extractingPath("$.data").asArray().isEmpty();
+    assertThat(result).bodyJson().extractingPath("$.page.number").isEqualTo(0);
+    assertThat(result).bodyJson().extractingPath("$.page.size").isEqualTo(20);
+    assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(0);
+    assertThat(result).bodyJson().extractingPath("$.page.totalPages").isEqualTo(0);
+  }
+
+  @Test
+  @DisplayName("AC-11: an inactive store with an active zone for 121007 is not listed")
+  void inactiveStoreWithActiveZoneIsExcluded() {
+    // Arrange
+    jdbcTemplate.update(
+        "INSERT INTO stores (name, code, address_line_1, city, state, pincode, phone, is_active)"
+            + " VALUES ('Bakeby Closed', 'closed-1', '1 Closed Road', 'Faridabad', 'Haryana',"
+            + " '121007', '+91 129 4000 9999', FALSE)");
+    jdbcTemplate.update(
+        "INSERT INTO store_delivery_zones (store_id, pincode, delivery_fee,"
+            + " minimum_order_amount, is_active) VALUES ((SELECT id FROM stores WHERE code ="
+            + " 'closed-1'), '121007', 0.00, 299.00, TRUE)");
+
+    // Act
+    MvcTestResult result = mvc.get().uri(STORES + "?pincode=121007").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data[*].code")
+        .asArray()
+        .containsExactly("sector-15");
+    assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(1);
+    assertThat(result).bodyText().doesNotContain("Bakeby Closed");
+  }
 }

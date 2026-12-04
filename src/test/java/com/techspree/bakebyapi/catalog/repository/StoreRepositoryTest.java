@@ -112,4 +112,49 @@ class StoreRepositoryTest {
     // Assert
     assertThat(String.join("\n", plan)).contains("idx_stores_name");
   }
+
+  @Test
+  @DisplayName("AC-7, AC-9: findActiveDeliveringTo uses active zones only, each store once")
+  void findActiveDeliveringToUsesActiveZonesOnly() {
+    // Arrange
+    jdbcTemplate.update(
+        "INSERT INTO store_delivery_zones (store_id, pincode, delivery_fee,"
+            + " minimum_order_amount, is_active) VALUES ((SELECT id FROM stores WHERE code ="
+            + " 'sector-9'), '121007', 20.00, 299.00, TRUE)");
+
+    // Act
+    Page<Store> delivering121007 =
+        storeRepository.findActiveDeliveringTo("121007", PageRequest.of(0, 20));
+    Page<Store> delivering121004 =
+        storeRepository.findActiveDeliveringTo("121004", PageRequest.of(0, 20));
+    Page<Store> firstOfOne = storeRepository.findActiveDeliveringTo("121007", PageRequest.of(0, 1));
+
+    // Assert
+    assertThat(delivering121007.getContent())
+        .extracting(Store::getCode)
+        .containsExactly("sector-15", "sector-9");
+    assertThat(delivering121007.getTotalElements()).isEqualTo(2);
+    assertThat(delivering121004.getContent()).isEmpty();
+    assertThat(delivering121004.getTotalElements()).isZero();
+    assertThat(firstOfOne.getContent()).extracting(Store::getCode).containsExactly("sector-15");
+    assertThat(firstOfOne.getTotalElements()).isEqualTo(2);
+    assertThat(firstOfOne.getTotalPages()).isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("AC-21: the zone pincode lookup can use idx_store_delivery_zones_pincode")
+  void pincodeFilterUsesZonePincodeIndex() {
+    // Arrange
+    jdbcTemplate.execute("SET LOCAL enable_seqscan = off");
+
+    // Act
+    List<String> plan =
+        jdbcTemplate.queryForList(
+            "EXPLAIN SELECT 1 FROM store_delivery_zones z WHERE z.pincode = '121007'"
+                + " AND z.is_active",
+            String.class);
+
+    // Assert
+    assertThat(String.join("\n", plan)).contains("idx_store_delivery_zones_pincode");
+  }
 }
