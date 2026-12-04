@@ -1,0 +1,195 @@
+package com.techspree.bakebyapi.catalog.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import com.techspree.bakebyapi.catalog.dto.StoreResponse;
+import com.techspree.bakebyapi.catalog.service.StoreService;
+import com.techspree.bakebyapi.common.config.SecurityConfig;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+@WebMvcTest(StoreController.class)
+@Import(SecurityConfig.class)
+class StoreControllerTest {
+
+  @Autowired private MockMvcTester mvc;
+
+  @MockitoBean private StoreService storeService;
+
+  @Test
+  @DisplayName("AC-14: GET /api/v1/stores?size=100 is accepted with 200")
+  void sizeHundredIsAccepted() {
+    // Arrange
+    StoreResponse store =
+        new StoreResponse(
+            UUID.fromString("0193a1b2-0000-7000-8000-000000000001"),
+            "Bakeby Ballabgarh",
+            "ballabgarh",
+            "45 Main Bazaar Road",
+            null,
+            "Faridabad",
+            "Haryana",
+            "121004",
+            "+91 129 4000 1004");
+    given(storeService.listStores(null, 0, 100))
+        .willReturn(new PageImpl<>(List.of(store), PageRequest.of(0, 100), 1));
+
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores?size=100").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.data[0].code").isEqualTo("ballabgarh");
+    assertThat(result).bodyJson().extractingPath("$.page.number").isEqualTo(0);
+    assertThat(result).bodyJson().extractingPath("$.page.size").isEqualTo(100);
+    assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(1);
+    assertThat(result).bodyJson().extractingPath("$.page.totalPages").isEqualTo(1);
+    verify(storeService).listStores(null, 0, 100);
+  }
+
+  @Test
+  @DisplayName("AC-15: GET /api/v1/stores?size=101 is 400 VALIDATION_FAILED with an error for size")
+  void sizeAboveHundredIs400() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores?size=101").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(400);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors").asArray().hasSize(1);
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("size");
+    verifyNoInteractions(storeService);
+  }
+
+  static Stream<Arguments> invalidPaging() {
+    return Stream.of(
+        Arguments.of("size=0", "size"),
+        Arguments.of("page=-1", "page"),
+        Arguments.of("page=abc", "page"));
+  }
+
+  @ParameterizedTest(name = "[{index}] ?{0} is rejected for {1}")
+  @MethodSource("invalidPaging")
+  @DisplayName("AC-16: invalid paging is 400 VALIDATION_FAILED naming the bad parameter")
+  void invalidPagingIs400(String query, String field) {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores?" + query).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(400);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors").asArray().hasSize(1);
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo(field);
+    verifyNoInteractions(storeService);
+  }
+
+  @Test
+  @DisplayName("AC-16: a non-integer page is rejected without echoing the value")
+  void nonIntegerPageIsNotEchoed() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores?page=abcxyz").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("must be a valid integer");
+    assertThat(result).bodyText().doesNotContain("abcxyz");
+  }
+
+  @ParameterizedTest(name = "[{index}] sort=\"{0}\" is rejected")
+  @ValueSource(strings = {"name", "name,desc", ""})
+  @DisplayName("AC-18: any sort parameter is 400 VALIDATION_FAILED with an error for sort")
+  void sortParameterIs400(String sort) {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores").param("sort", sort).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("sort");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("sorting is not supported");
+    verifyNoInteractions(storeService);
+  }
+
+  @ParameterizedTest(name = "[{index}] pincode=\"{0}\" is rejected")
+  @ValueSource(strings = {"12345", "1234567", "12345a", "<script>"})
+  @DisplayName("AC-17: a malformed pincode is 400 VALIDATION_FAILED with one error for pincode")
+  void malformedPincodeIs400(String pincode) {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores").param("pincode", pincode).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(400);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors").asArray().hasSize(1);
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("pincode");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("must be exactly 6 digits");
+    assertThat(result).bodyText().doesNotContain("<script>").doesNotContain(pincode);
+    verifyNoInteractions(storeService);
+  }
+
+  @Test
+  @DisplayName("AC-7: a valid pincode is passed through to the service and its stores returned")
+  void validPincodeIsPassedToService() {
+    // Arrange
+    StoreResponse store =
+        new StoreResponse(
+            UUID.fromString("0193a1b2-0000-7000-8000-000000000002"),
+            "Bakeby Sector 15",
+            "sector-15",
+            "Shop 12, Sector 15 Market",
+            "Near Ajronda Chowk",
+            "Faridabad",
+            "Haryana",
+            "121007",
+            "+91 129 4000 1001");
+    given(storeService.listStores("121007", 0, 20))
+        .willReturn(new PageImpl<>(List.of(store), PageRequest.of(0, 20), 1));
+
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores?pincode=121007").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).bodyJson().extractingPath("$.data").asArray().hasSize(1);
+    assertThat(result).bodyJson().extractingPath("$.data[0].code").isEqualTo("sector-15");
+    assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(1);
+    verify(storeService).listStores("121007", 0, 20);
+  }
+}

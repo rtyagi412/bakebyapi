@@ -55,10 +55,10 @@ paging and a pincode delivery filter. The base package is `com.techspree.bakebya
 ## Order of work
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
-| B1 | Store persistence and name index | AC-20 | - | todo |
-| B2 | Error handling and default-deny security | AC-19 | B1 | todo |
-| B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-12, AC-13, AC-14, AC-15, AC-16, AC-18 | B1, B2 | todo |
-| B4 | Pincode delivery filter | AC-7, AC-8, AC-9, AC-10, AC-11, AC-17, AC-21 | B3 | todo |
+| B1 | Store persistence and name index | AC-20 | - | done |
+| B2 | Error handling and default-deny security | AC-19 | B1 | done |
+| B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-12, AC-13, AC-14, AC-15, AC-16, AC-18 | B1, B2 | done |
+| B4 | Pincode delivery filter | AC-7, AC-8, AC-9, AC-10, AC-11, AC-17, AC-21 | B3 | done |
 
 ---
 
@@ -98,9 +98,9 @@ backed by a new partial index.
 - `TestcontainersConfiguration`: `public`, `postgres:18` (see Files).
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-schema-rules.sh` and `bash scripts/check-api-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing
+- [x] `bash scripts/check-schema-rules.sh` and `bash scripts/check-api-rules.sh` end with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
@@ -128,7 +128,8 @@ and 403 from Spring Security, comes back as `ErrorDetails` JSON with a `code`.
   - `HandlerMethodValidationException` → 400 `VALIDATION_FAILED`, one `FieldError` per invalid parameter,
     named after the request parameter (e.g. `size`), with the constraint's default message.
   - `ConstraintViolationException` and `MethodArgumentNotValidException` → the same shape, for future request bodies.
-  - `MethodArgumentTypeMismatchException` → 400 `VALIDATION_FAILED`, `FieldError(<param name>, "must be a valid <type>")`.
+  - `MethodArgumentTypeMismatchException` → 400 `VALIDATION_FAILED`, `FieldError(<param name>, "must be a valid <type>")`,
+    where `<type>` is a friendly label (`integer`, `number`, `boolean`, else the simple class name).
     The rejected value is never echoed.
   - `ResourceNotFoundException` → 404 `NOT_FOUND`.
   - `AuthenticationException` → 401 `UNAUTHENTICATED`, detail "Authentication is required".
@@ -146,9 +147,9 @@ and 403 from Spring Security, comes back as `ErrorDetails` JSON with a `code`.
   `@Qualifier("handlerExceptionResolver")`)`.resolveException(...)`. They build no JSON themselves.
 
 **Done when**
-- [ ] Tests above written and passing; `BakebyapiApplicationTests.contextLoads` still passes
-- [ ] `bash scripts/check-api-rules.sh` ends with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing; `BakebyapiApplicationTests.contextLoads` still passes
+- [x] `bash scripts/check-api-rules.sh` ends with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
@@ -192,7 +193,7 @@ and 403 from Spring Security, comes back as `ErrorDetails` JSON with a `code`.
   that deliver to it." In B3, a non-null `pincode` is not handled yet (B4 adds it). For now the method calls
   `storeRepository.findByActiveTrue(PageRequest.of(page, size, ORDER)).map(storeMapper::toResponse)`.
   Log at `debug`: `page`, `size` and the result count only.
-- `StoreController`: `@RestController @RequestMapping(ApiPaths.V1 + "/stores") @RequiredArgsConstructor`, and
+- `StoreController`: `@RestController @RequestMapping(ApiPaths.V1 + "/stores") @RequiredArgsConstructor @Slf4j`, and
   **no class-level `@Validated`**, so Spring MVC's built-in method validation is used (see Alternatives).
   `@GetMapping public ApiResponse<List<StoreResponse>> listStores(`
   `@RequestParam(defaultValue = "0") @Min(0) int page,`
@@ -202,9 +203,9 @@ and 403 from Spring Security, comes back as `ErrorDetails` JSON with a `code`.
   the rule script; `@Null` rejects any value, including an empty one.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-api-rules.sh` ends with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing
+- [x] `bash scripts/check-api-rules.sh` ends with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
@@ -240,10 +241,10 @@ that pincode, and rejects a malformed pincode.
   include the rejected value.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK` (AC-21)
-- [ ] `./mvnw verify` green
-- [ ] App run: `GET /api/v1/stores`, `?pincode=121001`, `?size=101` and `POST /api/v1/stores`, with status and
+- [x] Tests above written and passing
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK` (AC-21)
+- [x] `./mvnw verify` green
+- [x] App run: `GET /api/v1/stores`, `?pincode=121001`, `?size=101` and `POST /api/v1/stores`, with status and
       body shown (verifier)
 
 ## Risks
