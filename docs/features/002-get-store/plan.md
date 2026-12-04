@@ -40,7 +40,7 @@ No migration. No new dependency.
 ## Order of work
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
-| B1 | Unmatched URL gives 404, and id wording in the API standard | AC-14 | - | todo |
+| B1 | Unmatched URL gives 404, and id wording in the API standard | AC-14 | - | done |
 | B2 | Opening-hours persistence and active-store lookup | AC-16 | - | todo |
 | B3 | Get one store with its opening hours, end to end | AC-1 to AC-13, AC-15 | B1, B2 | todo |
 
@@ -74,9 +74,9 @@ No migration. No new dependency.
   - In Input, replace "ids are `@Positive Long`" with "ids are `UUID` path variables (a malformed value is rejected with 400 by the type-mismatch handler)".
 
 **Done when**
-- [ ] Tests above written and passing. The existing `SecurityConfigTest.getStoresWithoutTokenIsNotRejectedBySecurity` still passes; it now sees 404 instead of 500.
-- [ ] `bash scripts/check-api-rules.sh` ends with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing. The existing `SecurityConfigTest.getStoresWithoutTokenIsNotRejectedBySecurity` still passes; it now sees 404 instead of 500.
+- [x] `bash scripts/check-api-rules.sh` ends with `OK`
+- [x] `./mvnw verify` green
 
 ---
 

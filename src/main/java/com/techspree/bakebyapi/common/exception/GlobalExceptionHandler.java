@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Turns every exception into an {@link ErrorDetails} body. This is the only place that builds one.
@@ -104,6 +105,13 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorDetails> handleAccessDenied(AccessDeniedException ex) {
     return build(
         ErrorCode.FORBIDDEN, "You do not have permission to access this resource", List.of());
+  }
+
+  /** A URL with no handler. The requested path is never logged or echoed. */
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ResponseEntity<ErrorDetails> handleNoResource(NoResourceFoundException ex) {
+    log.debug("No handler for request");
+    return build(ErrorCode.NOT_FOUND, "Resource not found", List.of());
   }
 
   @ExceptionHandler(Exception.class)
