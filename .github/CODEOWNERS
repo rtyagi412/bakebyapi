@@ -1,0 +1,20 @@
+# Code owners must approve PRs that touch their paths (enable "Require review from
+# Code Owners" in the branch protection rule for main). Last matching pattern wins.
+
+# Default: everything
+*                               @rtyagi412
+
+# The rules the agents work to: changes here are reviewed like code
+/CLAUDE.md                      @rtyagi412
+/REVIEW.md                      @rtyagi412
+/.claude/                       @rtyagi412
+/.github/                       @rtyagi412
+
+# Feature intent, spec and plan (the audit trail)
+/docs/features/                 @rtyagi412
+
+# Schema and seed data
+/src/main/resources/db/migration/   @rtyagi412
+
+# Build and dependencies
+/pom.xml                        @rtyagi412

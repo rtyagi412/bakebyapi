@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: API and auth rules (architecture, input, output, mapping, security)
+        run: bash scripts/check-api-rules.sh
+
+      - name: Schema rules (migrations)
+        run: bash scripts/check-schema-rules.sh
+
+      - name: Check for Maven project
+        id: check
+        run: |
+          if [ -f pom.xml ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Set up Java 25
+        if: steps.check.outputs.present == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build and test (Testcontainers uses the runner's Docker)
+        if: steps.check.outputs.present == 'true'
+        run: |
+          if [ -x ./mvnw ]; then ./mvnw -B verify; else mvn -B verify; fi
+
+      - name: No Maven project yet
+        if: steps.check.outputs.present != 'true'
+        run: echo "No pom.xml yet, skipping build."
