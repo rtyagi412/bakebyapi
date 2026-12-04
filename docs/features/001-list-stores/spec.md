@@ -1,6 +1,6 @@
 # 001 List stores: Spec
 
-- **Status:** Draft
+- **Status:** Approved
 - **Date:** 2026-12-04
 - **Intent:** [intent.md](./intent.md)
 
@@ -8,10 +8,10 @@
 | ID | Severity | Concern | Affects | Decider |
 |----|----------|---------|---------|---------|
 | C-1 | high | **Resolved 2026-12-04 (rtyagi412):** `scripts/check-api-rules.sh` matched imports of `com.bakeby.*`, but the code base package is `com.techspree.bakebyapi`, so the module-boundary and layer import rules never fired. The script now matches `com.techspree.bakebyapi.*`. The Architecture section of `CLAUDE.md` now names it too. This spec uses `com.techspree.bakebyapi.{common,catalog}`. | 2, 7 | rtyagi412 (policy owner) |
-| C-2 | medium | This is the first endpoint, and none of the shared building blocks the standards rely on exist yet: `ApiPaths`, `ApiResponse`, `ErrorDetails`, `ErrorCode`, `GlobalExceptionHandler`, `@SafeText`, `BaseEntity`, `BaseRepository`, `CentralMapperConfig` and `SecurityConfig`. This feature must create the minimum of each, which is more scope than one endpoint, and the `ApiResponse` paging shape and `ErrorDetails` shape defined here become the precedent for every later endpoint. | 2, 3, 5 | rtyagi412 |
+| C-2 | medium | This is the first endpoint, and none of the shared building blocks the standards rely on exist yet: `ApiPaths`, `ApiResponse`, `ErrorDetails`, `ErrorCode`, `GlobalExceptionHandler`, `@SafeText`, `BaseEntity`, `BaseRepository`, `CentralMapperConfig` and `SecurityConfig`. This feature must create the minimum of each, which is more scope than one endpoint, and the `ApiResponse` paging shape and `ErrorDetails` shape defined here become the precedent for every later endpoint. | 2, 3, 5 | rtyagi412 (accepted 2026-12-04) |
 | C-3 | medium | New dependency: MapStruct (`org.mapstruct:mapstruct`, `mapstruct-processor` and `lombok-mapstruct-binding` as annotation processors). It is required by the API standard. **Approved** by rtyagi412 on 2026-12-04. | 2, 7 | rtyagi412 (decided) |
-| C-4 | medium | New public route. Today Spring Boot's default security protects everything with a generated password. This feature adds the first `SecurityConfig`: default deny, stateless, and one public allow-list containing only `GET /api/v1/stores`, as the auth standard lists. Any other route answers `401 UNAUTHENTICATED` in `ErrorDetails` form. No JWT dependency is added, because nothing needs a token yet. | 3, 5, 7 | rtyagi412 |
-| C-5 | low | The response publicly exposes each store's address and phone. This is business contact data, not customer PII, and the seed values are placeholders. Following the logging rule, addresses and phones are never logged. | 3, 7 | rtyagi412 |
+| C-4 | medium | New public route. Today Spring Boot's default security protects everything with a generated password. This feature adds the first `SecurityConfig`: default deny, stateless, and one public allow-list containing only `GET /api/v1/stores`, as the auth standard lists. Any other route answers `401 UNAUTHENTICATED` in `ErrorDetails` form. No JWT dependency is added, because nothing needs a token yet. | 3, 5, 7 | rtyagi412 (accepted 2026-12-04) |
+| C-5 | low | The response publicly exposes each store's address and phone. This is business contact data, not customer PII, and the seed values are placeholders. Following the logging rule, addresses and phones are never logged. | 3, 7 | rtyagi412 (accepted 2026-12-04) |
 | C-6 | low | **Resolved 2026-12-04 (rtyagi412):** the docs live on `feature/001-list-stores`. `build-feature` now always cuts its own `feat/001-list-stores` from `origin/main` and brings over only `docs/features/001-list-stores/`. | Process | rtyagi412 (decided) |
 | C-7 | medium | `CLAUDE.md` says `spotless-maven-plugin` (google-java-format) is in `pom.xml` with `spotless:check` bound to `verify`, but `pom.xml` has no Spotless plugin. **Decided 2026-12-04 (rtyagi412):** it is added in a separate chore (branch `chore/add-spotless`), not in this feature. This feature's build assumes that chore is merged first. | 7 | rtyagi412 (decided) |
 
