@@ -41,7 +41,7 @@ No migration. No new dependency.
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B1 | Unmatched URL gives 404, and id wording in the API standard | AC-14 | - | done |
-| B2 | Opening-hours persistence and active-store lookup | AC-16 | - | todo |
+| B2 | Opening-hours persistence and active-store lookup | AC-16 | - | done |
 | B3 | Get one store with its opening hours, end to end | AC-1 to AC-13, AC-15 | B1, B2 | todo |
 
 ---
@@ -107,9 +107,9 @@ No migration. No new dependency.
 - `StoreRepository`: add `Optional<Store> findByIdAndActiveTrue(UUID id);`.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
+- [x] `./mvnw verify` green
 
 ---
 

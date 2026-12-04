@@ -6,6 +6,8 @@ import com.techspree.bakebyapi.TestcontainersConfiguration;
 import com.techspree.bakebyapi.catalog.entity.Store;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -156,5 +158,31 @@ class StoreRepositoryTest {
 
     // Assert
     assertThat(String.join("\n", plan)).contains("idx_store_delivery_zones_pincode");
+  }
+
+  @Test
+  @DisplayName("AC-16: findByIdAndActiveTrue finds an active store only")
+  void findByIdAndActiveTrueFindsActiveOnly() {
+    // Arrange
+    jdbcTemplate.update(
+        "INSERT INTO stores (name, code, address_line_1, city, state, pincode, phone, is_active)"
+            + " VALUES ('Bakeby Closed', 'closed-1', '1 Closed Road', 'Faridabad', 'Haryana',"
+            + " '121007', '+91 129 4000 9999', FALSE)");
+    UUID sector15Id =
+        jdbcTemplate.queryForObject("SELECT id FROM stores WHERE code = 'sector-15'", UUID.class);
+    UUID inactiveId =
+        jdbcTemplate.queryForObject("SELECT id FROM stores WHERE code = 'closed-1'", UUID.class);
+
+    // Act
+    Optional<Store> active = storeRepository.findByIdAndActiveTrue(sector15Id);
+    Optional<Store> unknown = storeRepository.findByIdAndActiveTrue(UUID.randomUUID());
+    Optional<Store> inactive = storeRepository.findByIdAndActiveTrue(inactiveId);
+
+    // Assert
+    assertThat(active).isPresent();
+    assertThat(active.get().getId()).isEqualTo(sector15Id);
+    assertThat(active.get().getCode()).isEqualTo("sector-15");
+    assertThat(unknown).isEmpty();
+    assertThat(inactive).isEmpty();
   }
 }
