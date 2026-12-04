@@ -23,7 +23,7 @@ checked in review (`REVIEW.md`). See also `api-endpoint` (input, output, errors)
 - `anyRequest().authenticated()`. Every public route is listed in **one** allow-list in `SecurityConfig`:
   sign-up, login, the read-only catalog endpoints if the spec makes them public, and the health endpoint.
   Adding a public route is a spec decision and a review item, never a quiet change. The public catalog
-  allow-list starts with `GET /api/v1/stores` (feature 002); it is GET-only.
+  allow-list starts with `GET /api/v1/stores` (feature 001); it is GET-only.
 - Stateless: `SessionCreationPolicy.STATELESS`, no cookies, no server session. CSRF protection may be off only
   because of that. CORS uses an explicit origin allow-list from config, never `*` with credentials.
 - Method security for anything owner-specific is not a substitute for the ownership checks below.

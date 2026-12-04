@@ -39,13 +39,13 @@ for f in "${files[@]}"; do
   # --- module boundaries ---------------------------------------------------------------------
   case "$rel" in
     */common/*)
-      has 'import com\.bakeby\.(catalog|customer)\.' "$f" \
+      has 'import com\.techspree\.bakebyapi\.(catalog|customer)\.' "$f" \
         && fail "$rel" "common must not depend on catalog or customer" ;;
     */catalog/*)
-      has 'import com\.bakeby\.customer\.' "$f" \
+      has 'import com\.techspree\.bakebyapi\.customer\.' "$f" \
         && fail "$rel" "catalog must not depend on customer" ;;
     */customer/*)
-      has 'import com\.bakeby\.catalog\.(controller|repository|entity|mapper)\.' "$f" \
+      has 'import com\.techspree\.bakebyapi\.catalog\.(controller|repository|entity|mapper)\.' "$f" \
         && fail "$rel" "customer may use catalog only via catalog.service and catalog.dto" ;;
   esac
 
@@ -73,7 +73,7 @@ for f in "${files[@]}"; do
   # --- layer rules -----------------------------------------------------------------------------
   case "$rel" in
     */controller/*)
-      has 'import com\.bakeby\.[a-z]+\.(repository|entity)\.' "$f" \
+      has 'import com\.techspree\.bakebyapi\.[a-z]+\.(repository|entity)\.' "$f" \
         && fail "$rel" "controller must not use repositories or entities (controller -> service -> repository)"
       has '\bcatch[[:space:]]*\(' "$f" \
         && fail "$rel" "controller must not catch exceptions; throw typed exceptions, GlobalExceptionHandler responds"
@@ -89,12 +89,12 @@ for f in "${files[@]}"; do
       grep -E 'Mapping\(' "$f" | grep -Eq '"/api' \
         && fail "$rel" "use ApiPaths.V1 + \"/...\" instead of a hard-coded /api path" ;;
     */service/*)
-      has 'import com\.bakeby\.[a-z]+\.controller\.' "$f" \
+      has 'import com\.techspree\.bakebyapi\.[a-z]+\.controller\.' "$f" \
         && fail "$rel" "service must not depend on controllers"
       has '\bnew[[:space:]]+[A-Z][A-Za-z0-9]*Response[[:space:]]*\(' "$f" \
         && fail "$rel" "map with a MapStruct mapper, do not build response DTOs by hand" ;;
     */dto/*)
-      has 'import com\.bakeby\.[a-z]+\.entity\.' "$f" \
+      has 'import com\.techspree\.bakebyapi\.[a-z]+\.entity\.' "$f" \
         && fail "$rel" "DTOs must not reference entities" ;;
     */entity/*)
       has '^[[:space:]]*@(Data|EqualsAndHashCode|ToString)\b|import lombok\.(Data|EqualsAndHashCode|ToString);' "$f" \
