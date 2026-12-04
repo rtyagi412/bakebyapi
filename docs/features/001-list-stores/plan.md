@@ -55,7 +55,7 @@ paging and a pincode delivery filter. The base package is `com.techspree.bakebya
 ## Order of work
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
-| B1 | Store persistence and name index | AC-20 | - | todo |
+| B1 | Store persistence and name index | AC-20 | - | done |
 | B2 | Error handling and default-deny security | AC-19 | B1 | todo |
 | B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-12, AC-13, AC-14, AC-15, AC-16, AC-18 | B1, B2 | todo |
 | B4 | Pincode delivery filter | AC-7, AC-8, AC-9, AC-10, AC-11, AC-17, AC-21 | B3 | todo |
@@ -98,9 +98,9 @@ backed by a new partial index.
 - `TestcontainersConfiguration`: `public`, `postgres:18` (see Files).
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-schema-rules.sh` and `bash scripts/check-api-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing
+- [x] `bash scripts/check-schema-rules.sh` and `bash scripts/check-api-rules.sh` end with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
