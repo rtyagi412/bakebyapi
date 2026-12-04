@@ -57,7 +57,7 @@ paging and a pincode delivery filter. The base package is `com.techspree.bakebya
 |---|-------|--------|------------|--------|
 | B1 | Store persistence and name index | AC-20 | - | done |
 | B2 | Error handling and default-deny security | AC-19 | B1 | done |
-| B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-12, AC-13, AC-14, AC-15, AC-16, AC-18 | B1, B2 | todo |
+| B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-12, AC-13, AC-14, AC-15, AC-16, AC-18 | B1, B2 | done |
 | B4 | Pincode delivery filter | AC-7, AC-8, AC-9, AC-10, AC-11, AC-17, AC-21 | B3 | todo |
 
 ---
@@ -193,7 +193,7 @@ and 403 from Spring Security, comes back as `ErrorDetails` JSON with a `code`.
   that deliver to it." In B3, a non-null `pincode` is not handled yet (B4 adds it). For now the method calls
   `storeRepository.findByActiveTrue(PageRequest.of(page, size, ORDER)).map(storeMapper::toResponse)`.
   Log at `debug`: `page`, `size` and the result count only.
-- `StoreController`: `@RestController @RequestMapping(ApiPaths.V1 + "/stores") @RequiredArgsConstructor`, and
+- `StoreController`: `@RestController @RequestMapping(ApiPaths.V1 + "/stores") @RequiredArgsConstructor @Slf4j`, and
   **no class-level `@Validated`**, so Spring MVC's built-in method validation is used (see Alternatives).
   `@GetMapping public ApiResponse<List<StoreResponse>> listStores(`
   `@RequestParam(defaultValue = "0") @Min(0) int page,`
@@ -203,9 +203,9 @@ and 403 from Spring Security, comes back as `ErrorDetails` JSON with a `code`.
   the rule script; `@Null` rejects any value, including an empty one.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-api-rules.sh` ends with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing
+- [x] `bash scripts/check-api-rules.sh` ends with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
