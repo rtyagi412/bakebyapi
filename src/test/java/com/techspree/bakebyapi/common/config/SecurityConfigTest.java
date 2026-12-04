@@ -3,6 +3,7 @@ package com.techspree.bakebyapi.common.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.techspree.bakebyapi.common.exception.GlobalExceptionHandler;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -84,5 +85,49 @@ class SecurityConfigTest {
     assertThat(result.getResponse().getStatus())
         .isNotEqualTo(HttpStatus.UNAUTHORIZED.value())
         .isNotEqualTo(HttpStatus.FORBIDDEN.value());
+  }
+
+  private static final UUID STORE_ID = UUID.fromString("0193a1b2-0000-7000-8000-000000000002");
+
+  @Test
+  @DisplayName("AC-13: DELETE /api/v1/stores/{storeId} without a token is 401 UNAUTHENTICATED")
+  void deleteStoreByIdWithoutTokenIs401() {
+    // Act
+    MvcTestResult result = mvc.delete().uri("/api/v1/stores/{storeId}", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(401);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName(
+      "AC-13: GET /api/v1/stores/{storeId}/products without a token is 401 UNAUTHENTICATED")
+  void deeperPathUnderStoreIs401() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores/{storeId}/products", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(401);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName(
+      "C-1: GET /api/v1/stores/{storeId} is on the allow-list (404 from no handler, not 401)")
+  void getStoreByIdIsOnAllowList() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores/{storeId}", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result.getResponse().getStatus())
+        .isNotEqualTo(HttpStatus.UNAUTHORIZED.value())
+        .isNotEqualTo(HttpStatus.FORBIDDEN.value());
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
   }
 }

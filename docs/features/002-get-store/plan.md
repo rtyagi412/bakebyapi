@@ -42,7 +42,7 @@ No migration. No new dependency.
 |---|-------|--------|------------|--------|
 | B1 | Unmatched URL gives 404, and id wording in the API standard | AC-14 | - | done |
 | B2 | Opening-hours persistence and active-store lookup | AC-16 | - | done |
-| B3 | Get one store with its opening hours, end to end | AC-1 to AC-13, AC-15 | B1, B2 | todo |
+| B3 | Get one store with its opening hours, end to end | AC-1 to AC-13, AC-15 | B1, B2 | done |
 
 ---
 
@@ -186,9 +186,9 @@ JDBC inserts for test stores use every NOT NULL column of V001: `name`, `code`, 
 - `SecurityConfig`: change the allow-list to `requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/stores", ApiPaths.V1 + "/stores/*").permitAll()`. It stays one allow-list and GET only, and `anyRequest().authenticated()` is unchanged. Update the class Javadoc to name both routes.
 
 **Done when**
-- [ ] Tests above written and passing; feature 001 tests unchanged and green
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK` (AC-16)
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing; feature 001 tests unchanged and green
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK` (AC-16)
+- [x] `./mvnw verify` green
 - [ ] App run (verifier): `GET /api/v1/stores/<sector-15 id>` gives 200, a random UUID gives 404, `/abc` gives 400, `DELETE` gives 401, and `GET /api/v1/stores` still gives 200. Status and body shown for each.
 
 ## Risks
