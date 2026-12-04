@@ -1,5 +1,5 @@
 # Intent: list stores
-Author: rtyagi412 (Bakeby API). Status: draft.
+Author: rtyagi412 (Bakeby API). Status: accepted.
 ## Problem
 Customers cannot see which Bakeby stores exist or which ones serve them.
 Without that they cannot choose a store to order from, and choosing a store is the first step of ordering.
