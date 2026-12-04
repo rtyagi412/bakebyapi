@@ -244,7 +244,7 @@ that pincode, and rejects a malformed pincode.
 - [x] Tests above written and passing
 - [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK` (AC-21)
 - [x] `./mvnw verify` green
-- [ ] App run: `GET /api/v1/stores`, `?pincode=121001`, `?size=101` and `POST /api/v1/stores`, with status and
+- [x] App run: `GET /api/v1/stores`, `?pincode=121001`, `?size=101` and `POST /api/v1/stores`, with status and
       body shown (verifier)
 
 ## Risks
