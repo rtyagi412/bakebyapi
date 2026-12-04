@@ -53,10 +53,10 @@ each of those must make sense without reading the code.
   (`findBy...`, `save`) stay in repositories.
 - **One method, one capability.** No boolean or mode flags that switch behaviour
   (`getProducts(boolean includeUnavailable)`); write two methods or use a filter field in a `*Query` record.
-- **Parameters describe themselves**: `storeId`, not `id`. Use typed values (`Long`, enums, records),
+- **Parameters describe themselves**: `storeId`, not `id`. Use typed values (`UUID`, enums, records),
   not maps or raw JSON. More than three filters go in a `*Query` record that carries the same validation as a
   `*Request`. No web types in a service signature (`HttpServletRequest`, `ResponseEntity`, `MultipartFile`).
-- **The current customer is passed in explicitly** as the first parameter (`listOrders(Long customerId)`),
+- **The current customer is passed in explicitly** as the first parameter (`listOrders(UUID customerId)`),
   having been resolved by the controller from the JWT (see `auth-security`). The service never reads the
   security context, so an MCP adapter can call it with the agent's authenticated customer.
 - **Javadoc on every public service method**: one sentence on what it does for the caller, then
@@ -70,7 +70,7 @@ each of those must make sense without reading the code.
  * @throws ResourceNotFoundException if the store does not exist
  */
 @Transactional(readOnly = true)
-public List<ProductResponse> listProductsByStore(Long storeId) { ... }
+public List<ProductResponse> listProductsByStore(UUID storeId) { ... }
 ```
 
 ## Errors: one shape, handled globally
@@ -95,7 +95,8 @@ Every value a client controls is validated, and bad input is **rejected** with
   **(enforced: a `*Request` record with a `String` and none of `@SafeText/@Pattern/@Email`)**
 - Numbers: `@Positive`, `@Min/@Max`. Money `@Digits(integer = 8, fraction = 2)`. Lists: `@Size(max = N)`.
 - `@PathVariable` / `@RequestParam` / `@RequestHeader`: constraints on the parameter. A `String` needs
-  `@SafeText` or `@Pattern` **(enforced)**; ids are `@Positive Long`.
+  `@SafeText` or `@Pattern` **(enforced)**; ids are `UUID` path variables
+  (a malformed value is rejected with 400 by the type-mismatch handler).
 - Lists: cap `size` (for example `@Max(100)`), and sort only by an **allow-list** of fields, rejecting
   anything else with 400. Never pass a client string into `Sort.by(...)` or a query.
 - Never trust client ids for ownership. Resolve the current customer from the JWT, not from the body.
