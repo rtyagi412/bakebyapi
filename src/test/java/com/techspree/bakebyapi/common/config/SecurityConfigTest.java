@@ -1,0 +1,88 @@
+package com.techspree.bakebyapi.common.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.techspree.bakebyapi.common.exception.GlobalExceptionHandler;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+/**
+ * Web slice with no application controllers: {@code controllers} names the advice only, so the
+ * slice loads {@link GlobalExceptionHandler} (a {@code @RestControllerAdvice}) and no controller.
+ */
+@WebMvcTest(controllers = GlobalExceptionHandler.class)
+@Import(SecurityConfig.class)
+class SecurityConfigTest {
+
+  @Autowired private MockMvcTester mvc;
+
+  @Test
+  @DisplayName("AC-19: POST /api/v1/stores without a token is 401 ErrorDetails UNAUTHENTICATED")
+  void postStoresWithoutTokenIs401ErrorDetails() {
+    // Act
+    MvcTestResult result =
+        mvc.post()
+            .uri("/api/v1/stores")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}")
+            .exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(401);
+    assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Unauthorized");
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.detail")
+        .isEqualTo("Authentication is required");
+    assertThat(result).bodyJson().doesNotHavePath("$.errors");
+  }
+
+  @Test
+  @DisplayName(
+      "AC-19: any other route without a token is 401 UNAUTHENTICATED and HTTP Basic is off")
+  void otherRouteWithoutTokenIs401() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/anything").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(401);
+    assertThat(result).doesNotContainHeader(HttpHeaders.WWW_AUTHENTICATE);
+  }
+
+  @Test
+  @DisplayName("AC-19: DELETE /api/v1/stores without a token is 401; only GET is public")
+  void deleteStoresWithoutTokenIs401() {
+    // Act
+    MvcTestResult result = mvc.delete().uri("/api/v1/stores").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("AC-1: GET /api/v1/stores is on the public allow-list and is not rejected with 401")
+  void getStoresWithoutTokenIsNotRejectedBySecurity() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores").exchange();
+
+    // Assert
+    assertThat(result.getResponse().getStatus())
+        .isNotEqualTo(HttpStatus.UNAUTHORIZED.value())
+        .isNotEqualTo(HttpStatus.FORBIDDEN.value());
+  }
+}

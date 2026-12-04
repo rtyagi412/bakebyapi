@@ -56,7 +56,7 @@ paging and a pincode delivery filter. The base package is `com.techspree.bakebya
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B1 | Store persistence and name index | AC-20 | - | done |
-| B2 | Error handling and default-deny security | AC-19 | B1 | todo |
+| B2 | Error handling and default-deny security | AC-19 | B1 | done |
 | B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-12, AC-13, AC-14, AC-15, AC-16, AC-18 | B1, B2 | todo |
 | B4 | Pincode delivery filter | AC-7, AC-8, AC-9, AC-10, AC-11, AC-17, AC-21 | B3 | todo |
 
@@ -128,7 +128,8 @@ and 403 from Spring Security, comes back as `ErrorDetails` JSON with a `code`.
   - `HandlerMethodValidationException` → 400 `VALIDATION_FAILED`, one `FieldError` per invalid parameter,
     named after the request parameter (e.g. `size`), with the constraint's default message.
   - `ConstraintViolationException` and `MethodArgumentNotValidException` → the same shape, for future request bodies.
-  - `MethodArgumentTypeMismatchException` → 400 `VALIDATION_FAILED`, `FieldError(<param name>, "must be a valid <type>")`.
+  - `MethodArgumentTypeMismatchException` → 400 `VALIDATION_FAILED`, `FieldError(<param name>, "must be a valid <type>")`,
+    where `<type>` is a friendly label (`integer`, `number`, `boolean`, else the simple class name).
     The rejected value is never echoed.
   - `ResourceNotFoundException` → 404 `NOT_FOUND`.
   - `AuthenticationException` → 401 `UNAUTHENTICATED`, detail "Authentication is required".
@@ -146,9 +147,9 @@ and 403 from Spring Security, comes back as `ErrorDetails` JSON with a `code`.
   `@Qualifier("handlerExceptionResolver")`)`.resolveException(...)`. They build no JSON themselves.
 
 **Done when**
-- [ ] Tests above written and passing; `BakebyapiApplicationTests.contextLoads` still passes
-- [ ] `bash scripts/check-api-rules.sh` ends with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing; `BakebyapiApplicationTests.contextLoads` still passes
+- [x] `bash scripts/check-api-rules.sh` ends with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
