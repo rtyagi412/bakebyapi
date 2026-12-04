@@ -24,9 +24,19 @@ and the reviewer's verdict. Never accept "should pass" or a summary without it.
 
 ## 0. Pre-flight
 1. Check that all three docs exist and are Approved. If any is not, stop and tell the user which step to run.
-2. Refuse to run on `main`. Run `git fetch`. If `feat/<NNN>-<slug>` doesn't exist, the working tree must be
-   clean; create the branch from up-to-date `origin/main`. If it exists, switch to it. A dirty tree is
-   allowed there only because it is a resume: treat uncommitted changes as the in-progress block.
+2. **Always build on your own branch, cut from `main`.** Run `git fetch`. The build branch is always
+   `feat/<NNN>-<slug>`, created by this skill from up-to-date `origin/main`. Never build on `main`, and
+   never build on or branch from any other branch, such as the one the intent and spec were written on.
+   - If `feat/<NNN>-<slug>` doesn't exist: the working tree must be clean. Run
+     `git switch -c feat/<NNN>-<slug> origin/main`. If `docs/features/<NNN>-<slug>/` is not on
+     `origin/main` yet, bring only that folder over from the branch it was written on
+     (`git checkout <that-branch> -- docs/features/<NNN>-<slug>/`). Then commit it as the first commit,
+     `docs(<NNN>): intent, spec and plan`. Nothing else comes from that branch.
+   - If `feat/<NNN>-<slug>` exists, it is a resume of this skill's own earlier run: switch to it. A dirty
+     tree is allowed only here; treat uncommitted changes as the in-progress block. Check it with
+     `git log --oneline origin/main..feat/<NNN>-<slug>`: every commit listed must be this skill's own
+     (`docs(<NNN>): ...` or a block commit). If any other commit is there, stop and ask the user, and
+     don't build on it.
 3. Check that Docker is running (Testcontainers) and that `origin` exists and `gh auth status` succeeds.
    If anything is missing, stop and tell the user now, not after the build.
 4. Read `plan.md`. Blocks already marked `done` are skipped, so a stopped build can be resumed.
