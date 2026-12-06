@@ -1,5 +1,6 @@
 package com.techspree.bakebyapi.catalog.controller;
 
+import com.techspree.bakebyapi.catalog.dto.StoreDetailResponse;
 import com.techspree.bakebyapi.catalog.dto.StoreResponse;
 import com.techspree.bakebyapi.catalog.service.StoreService;
 import com.techspree.bakebyapi.common.dto.ApiResponse;
@@ -10,16 +11,18 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Null;
 import jakarta.validation.constraints.Pattern;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Public store listing. No class-level {@code @Validated}: Spring MVC validates the parameter
- * constraints itself and raises {@code HandlerMethodValidationException}.
+ * Public store listing and store details. No class-level {@code @Validated}: Spring MVC validates
+ * the parameter constraints itself and raises {@code HandlerMethodValidationException}.
  */
 @Slf4j
 @RestController
@@ -39,5 +42,10 @@ public class StoreController {
           @Pattern(regexp = "^[0-9]{6}$", message = "must be exactly 6 digits")
           String pincode) {
     return ApiResponse.ofPage(storeService.listStores(pincode, page, size));
+  }
+
+  @GetMapping("/{storeId}")
+  public ApiResponse<StoreDetailResponse> getStore(@PathVariable UUID storeId) {
+    return ApiResponse.of(storeService.getStore(storeId));
   }
 }

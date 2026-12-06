@@ -1,13 +1,21 @@
 package com.techspree.bakebyapi.catalog.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.techspree.bakebyapi.catalog.dto.OpeningHoursResponse;
+import com.techspree.bakebyapi.catalog.dto.StoreDetailResponse;
 import com.techspree.bakebyapi.catalog.dto.StoreResponse;
 import com.techspree.bakebyapi.catalog.service.StoreService;
 import com.techspree.bakebyapi.common.config.SecurityConfig;
+import com.techspree.bakebyapi.common.exception.ResourceNotFoundException;
+import java.net.URI;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -191,5 +199,109 @@ class StoreControllerTest {
     assertThat(result).bodyJson().extractingPath("$.data[0].code").isEqualTo("sector-15");
     assertThat(result).bodyJson().extractingPath("$.page.totalElements").isEqualTo(1);
     verify(storeService).listStores("121007", 0, 20);
+  }
+
+  @Test
+  @DisplayName("AC-2: GET /api/v1/stores/{storeId} wraps the service result in data with no page")
+  void getStoreReturnsServiceResult() {
+    // Arrange
+    UUID storeId = UUID.fromString("0193a1b2-0000-7000-8000-000000000002");
+    StoreDetailResponse store =
+        new StoreDetailResponse(
+            storeId,
+            "Bakeby Sector 15",
+            "sector-15",
+            "Shop 12, Sector 15 Market",
+            "Near Ajronda Chowk",
+            "Faridabad",
+            "Haryana",
+            "121007",
+            "+91 129 4000 1001",
+            List.of(
+                new OpeningHoursResponse(
+                    DayOfWeek.MONDAY, false, LocalTime.of(9, 0), LocalTime.of(21, 0)),
+                new OpeningHoursResponse(DayOfWeek.SUNDAY, true, null, null)));
+    given(storeService.getStore(storeId)).willReturn(store);
+
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores/{storeId}", storeId).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.data.id").isEqualTo(storeId.toString());
+    assertThat(result).bodyJson().extractingPath("$.data.code").isEqualTo("sector-15");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.openingHours[0].dayOfWeek")
+        .isEqualTo("MONDAY");
+    assertThat(result).bodyJson().extractingPath("$.data.openingHours[0].closed").isEqualTo(false);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.openingHours[0].opensAt")
+        .isEqualTo("09:00");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.openingHours[0].closesAt")
+        .isEqualTo("21:00");
+    assertThat(result).bodyJson().extractingPath("$.data.openingHours[1].closed").isEqualTo(true);
+    assertThat(result).bodyJson().hasPath("$.data.openingHours[1].opensAt");
+    assertThat(result).bodyJson().extractingPath("$.data.openingHours[1].opensAt").isNull();
+    assertThat(result).bodyJson().hasPath("$.data.openingHours[1].closesAt");
+    assertThat(result).bodyJson().extractingPath("$.data.openingHours[1].closesAt").isNull();
+    assertThat(result).bodyJson().doesNotHavePath("$.page");
+    verify(storeService).getStore(storeId);
+  }
+
+  @Test
+  @DisplayName(
+      "AC-10: a store the service cannot find is 404 NOT_FOUND ErrorDetails, id not echoed")
+  void getStoreNotFoundIsErrorDetails() {
+    // Arrange
+    UUID storeId = UUID.fromString("0193a1b2-0000-7000-8000-0000000000ff");
+    given(storeService.getStore(storeId))
+        .willThrow(new ResourceNotFoundException("Store", storeId));
+
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores/{storeId}", storeId).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(404);
+    assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Not Found");
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+    assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("Store not found");
+    assertThat(result).bodyJson().doesNotHavePath("$.errors");
+    assertThat(result).bodyText().doesNotContain(storeId.toString());
+  }
+
+  static Stream<Arguments> malformedStoreIds() {
+    return Stream.of(
+        Arguments.of("abc", "abc"),
+        Arguments.of("123", "123"),
+        Arguments.of("%3Cscript%3E", "script"));
+  }
+
+  @ParameterizedTest(name = "[{index}] /api/v1/stores/{0} is rejected")
+  @MethodSource("malformedStoreIds")
+  @DisplayName("AC-12: a storeId that is not a UUID is 400 VALIDATION_FAILED, value not echoed")
+  void malformedStoreIdIs400(String rawPathSegment, String echoFragment) {
+    // Act
+    MvcTestResult result = mvc.get().uri(URI.create("/api/v1/stores/" + rawPathSegment)).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(400);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors").asArray().hasSize(1);
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("storeId");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("must be a valid UUID");
+    assertThat(result).bodyText().doesNotContain(echoFragment).doesNotContain("<");
+    verify(storeService, never()).getStore(any());
   }
 }

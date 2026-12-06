@@ -15,9 +15,11 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
- * Default-deny, stateless security. The only public route is {@code GET /api/v1/stores}; every
- * other request needs authentication. 401 and 403 are handed to the global exception handler, so
- * they come back as {@code ErrorDetails} like every other error.
+ * Default-deny, stateless security. The only public routes, in this single allow-list and GET only,
+ * are {@code GET /api/v1/stores} and {@code GET /api/v1/stores/{storeId}} (exactly one path
+ * segment, so deeper paths stay private); every other request needs authentication. 401 and 403 are
+ * handed to the global exception handler, so they come back as {@code ErrorDetails} like every
+ * other error.
  */
 @Configuration
 @EnableWebSecurity
@@ -41,7 +43,7 @@ public class SecurityConfig {
         .httpBasic(AbstractHttpConfigurer::disable)
         .formLogin(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(auth ->
-            auth.requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/stores")
+            auth.requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/stores", ApiPaths.V1 + "/stores/*")
                 .permitAll()
                 .anyRequest()
                 .authenticated())
