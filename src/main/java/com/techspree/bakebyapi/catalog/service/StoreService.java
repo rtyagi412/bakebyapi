@@ -81,6 +81,22 @@ public class StoreService {
     return result;
   }
 
+  /**
+   * Gets an active store's operating hours for each day of the week, Monday to Sunday.
+   *
+   * @throws ResourceNotFoundException if no active store has this id
+   */
+  @Transactional(readOnly = true)
+  public List<OpeningHoursResponse> getOperatingHours(UUID storeId) {
+    if (!storeRepository.existsByIdAndActiveTrue(storeId)) {
+      log.debug("Store not found storeId={}", storeId);
+      throw new ResourceNotFoundException("Store", storeId);
+    }
+    List<OpeningHoursResponse> week = weekFor(storeId);
+    log.debug("Got operating hours storeId={}", storeId);
+    return week;
+  }
+
   /** Seven entries, Monday to Sunday; a day with no stored row is reported as closed. */
   private List<OpeningHoursResponse> weekFor(UUID storeId) {
     Map<Short, StoreOperatingHours> hoursByDay =

@@ -6,10 +6,13 @@ import com.techspree.bakebyapi.common.exception.GlobalExceptionHandler;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -129,5 +132,60 @@ class SecurityConfigTest {
         .isNotEqualTo(HttpStatus.FORBIDDEN.value());
     assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
     assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+  }
+
+  @ParameterizedTest(name = "[{index}] {0} on operating-hours without a token is 401")
+  @ValueSource(strings = {"POST", "PUT", "DELETE"})
+  @DisplayName("AC-9: POST, PUT and DELETE on operating-hours without a token are 401")
+  void writeMethodsOnOperatingHoursWithoutTokenAre401(String method) {
+    // Act
+    MvcTestResult result =
+        mvc.method(HttpMethod.valueOf(method))
+            .uri("/api/v1/stores/{storeId}/operating-hours", STORE_ID)
+            .exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(401);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("AC-9: GET /api/v1/stores/{storeId}/operating-hours/x without a token is 401")
+  void deeperPathUnderOperatingHoursIs401() {
+    // Act
+    MvcTestResult result =
+        mvc.get().uri("/api/v1/stores/{storeId}/operating-hours/x", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("AC-9: GET /api/v1/stores/{storeId}/products is still 401 after the new entry")
+  void storeProductsPathIsStill401() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/stores/{storeId}/products", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName(
+      "AC-9: GET /api/v1/stores/{storeId}/operating-hours is on the allow-list (404 here, not 401)")
+  void getOperatingHoursIsOnAllowList() {
+    // Act
+    MvcTestResult result =
+        mvc.get().uri("/api/v1/stores/{storeId}/operating-hours", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result.getResponse().getStatus())
+        .isNotEqualTo(HttpStatus.UNAUTHORIZED.value())
+        .isNotEqualTo(HttpStatus.FORBIDDEN.value());
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
   }
 }

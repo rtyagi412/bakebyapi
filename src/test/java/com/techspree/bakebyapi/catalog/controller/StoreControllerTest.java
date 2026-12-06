@@ -304,4 +304,81 @@ class StoreControllerTest {
     assertThat(result).bodyText().doesNotContain(echoFragment).doesNotContain("<");
     verify(storeService, never()).getStore(any());
   }
+
+  @Test
+  @DisplayName("AC-1/AC-3: GET operating-hours wraps the service list in data with no page")
+  void getOperatingHoursReturnsServiceResult() {
+    // Arrange
+    UUID storeId = UUID.fromString("0193a1b2-0000-7000-8000-000000000002");
+    given(storeService.getOperatingHours(storeId))
+        .willReturn(
+            List.of(
+                new OpeningHoursResponse(
+                    DayOfWeek.MONDAY, false, LocalTime.of(9, 0), LocalTime.of(21, 0)),
+                new OpeningHoursResponse(DayOfWeek.SUNDAY, true, null, null)));
+
+    // Act
+    MvcTestResult result =
+        mvc.get().uri("/api/v1/stores/{storeId}/operating-hours", storeId).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.data").asArray().hasSize(2);
+    assertThat(result).bodyJson().extractingPath("$.data[0].dayOfWeek").isEqualTo("MONDAY");
+    assertThat(result).bodyJson().extractingPath("$.data[0].closed").isEqualTo(false);
+    assertThat(result).bodyJson().extractingPath("$.data[0].opensAt").isEqualTo("09:00");
+    assertThat(result).bodyJson().extractingPath("$.data[0].closesAt").isEqualTo("21:00");
+    assertThat(result).bodyJson().extractingPath("$.data[1].closed").isEqualTo(true);
+    assertThat(result).bodyJson().hasPath("$.data[1].opensAt");
+    assertThat(result).bodyJson().extractingPath("$.data[1].opensAt").isNull();
+    assertThat(result).bodyJson().hasPath("$.data[1].closesAt");
+    assertThat(result).bodyJson().extractingPath("$.data[1].closesAt").isNull();
+    assertThat(result).bodyJson().doesNotHavePath("$.page");
+    verify(storeService).getOperatingHours(storeId);
+  }
+
+  @Test
+  @DisplayName("AC-7: operating hours of a store the service cannot find is 404 NOT_FOUND")
+  void getOperatingHoursNotFoundIsErrorDetails() {
+    // Arrange
+    UUID storeId = UUID.fromString("0193a1b2-0000-7000-8000-0000000000ff");
+    given(storeService.getOperatingHours(storeId))
+        .willThrow(new ResourceNotFoundException("Store", storeId));
+
+    // Act
+    MvcTestResult result =
+        mvc.get().uri("/api/v1/stores/{storeId}/operating-hours", storeId).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(404);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+    assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("Store not found");
+    assertThat(result).bodyJson().doesNotHavePath("$.errors");
+    assertThat(result).bodyText().doesNotContain(storeId.toString());
+  }
+
+  @ParameterizedTest(name = "[{index}] /api/v1/stores/{0}/operating-hours is rejected")
+  @MethodSource("malformedStoreIds")
+  @DisplayName("AC-11: a non-UUID storeId on operating-hours is 400 and the service is not called")
+  void getOperatingHoursMalformedIdIs400(String rawPathSegment, String echoFragment) {
+    // Act
+    MvcTestResult result =
+        mvc.get()
+            .uri(URI.create("/api/v1/stores/" + rawPathSegment + "/operating-hours"))
+            .exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("storeId");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("must be a valid UUID");
+    assertThat(result).bodyText().doesNotContain(echoFragment).doesNotContain("<");
+    verify(storeService, never()).getOperatingHours(any());
+  }
 }

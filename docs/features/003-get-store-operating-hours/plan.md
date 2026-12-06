@@ -27,7 +27,7 @@ Context: adds public `GET /api/v1/stores/{storeId}/operating-hours`, returning o
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B1 | Shared weekly-hours builder and active-store existence check (groundwork, no behaviour change) | AC-10 | - | done |
-| B2 | Get a store's operating hours, end to end | AC-1 to AC-9, AC-11, AC-12 | B1 | todo |
+| B2 | Get a store's operating hours, end to end | AC-1 to AC-9, AC-11, AC-12 | B1 | done |
 
 ---
 
@@ -72,7 +72,7 @@ Context: adds public `GET /api/v1/stores/{storeId}/operating-hours`, returning o
 | `GetStoreOperatingHoursIntegrationTest.missingDayIsShownClosed` | same | AC-5: active store `test-no-sun`, Monday to Saturday rows only |
 | `GetStoreOperatingHoursIntegrationTest.storeWithNoHoursIsClosedAllWeek` | same | AC-6: active store `test-no-hours`, no rows |
 | `GetStoreOperatingHoursIntegrationTest.unknownIdIs404` | same | AC-7: random UUID gives 404 `NOT_FOUND`, `detail` "Store not found" |
-| `GetStoreOperatingHoursIntegrationTest.inactiveStoreIs404LikeUnknown` | same | AC-8: inactive store `closed-1` body equals the unknown-id body (JSON), no `errors` key, id not echoed |
+| `GetStoreOperatingHoursIntegrationTest.inactiveStoreIs404LikeUnknown` | same | AC-8: JDBC-inserted inactive store `test-hours-inactive` (with hours rows) body equals the unknown-id body (JSON), no `errors` key, id not echoed |
 | `GetStoreOperatingHoursIntegrationTest.malformedStoreIdIs400` (parameterized: `abc`, `123`, `%3Cscript%3E`) | same | AC-11: 400 `VALIDATION_FAILED`, `errors[0].field == "storeId"`, message "must be a valid UUID", value not echoed |
 | `StoreControllerTest.getOperatingHoursReturnsServiceResult` | `@WebMvcTest(StoreController.class)`, `@Import(SecurityConfig.class)`, `@MockitoBean StoreService` (existing class) | Web-slice happy path: the list is wrapped as `{"data": [...]}`, no `page`, times serialized as `"09:00"` |
 | `StoreControllerTest.getOperatingHoursNotFoundIsErrorDetails` | same | Web-slice error path: service throws `ResourceNotFoundException("Store", id)`, giving 404 `NOT_FOUND`; body lacks the id |
@@ -100,9 +100,9 @@ JDBC inserts for test stores use every NOT NULL column of V001 (`name`, `code`, 
 - `SecurityConfig`: `requestMatchers(HttpMethod.GET, ApiPaths.V1 + "/stores", ApiPaths.V1 + "/stores/*", ApiPaths.V1 + "/stores/*/operating-hours").permitAll()`. Still one allow-list, GET only; `anyRequest().authenticated()` unchanged.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK` (AC-12)
-- [ ] `./mvnw verify` green (`BUILD SUCCESS`, 0 failures, 0 errors) and `./mvnw spotless:check` clean
+- [x] Tests above written and passing
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK` (AC-12)
+- [x] `./mvnw verify` green (`BUILD SUCCESS`, 0 failures, 0 errors) and `./mvnw spotless:check` clean
 - [ ] App run (verifier): `GET /api/v1/stores/<sector-15 id>/operating-hours` gives 200 with 7 entries, a random UUID gives 404, `/abc/operating-hours` gives 400, `DELETE` gives 401, `GET /api/v1/stores/<sector-15 id>` still gives 200. Status and body shown for each.
 
 ## Risks
