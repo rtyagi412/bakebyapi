@@ -103,7 +103,7 @@ JDBC inserts for test stores use every NOT NULL column of V001 (`name`, `code`, 
 - [x] Tests above written and passing
 - [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK` (AC-12)
 - [x] `./mvnw verify` green (`BUILD SUCCESS`, 0 failures, 0 errors) and `./mvnw spotless:check` clean
-- [ ] App run (verifier): `GET /api/v1/stores/<sector-15 id>/operating-hours` gives 200 with 7 entries, a random UUID gives 404, `/abc/operating-hours` gives 400, `DELETE` gives 401, `GET /api/v1/stores/<sector-15 id>` still gives 200. Status and body shown for each.
+- [x] App run (verifier): `GET /api/v1/stores/<sector-15 id>/operating-hours` gives 200 with 7 entries, a random UUID gives 404, `/abc/operating-hours` gives 400, `DELETE` gives 401, `GET /api/v1/stores/<sector-15 id>` still gives 200. Status and body shown for each.
 
 ## Risks
 - **What it could break:**
