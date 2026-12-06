@@ -16,6 +16,9 @@ public interface StoreRepository extends BaseRepository<Store> {
   /** The store with this id if it is active; empty for an unknown or inactive store. */
   Optional<Store> findByIdAndActiveTrue(UUID id);
 
+  /** True only for an active store. */
+  boolean existsByIdAndActiveTrue(UUID id);
+
   /**
    * Active stores with an active delivery zone for the pincode, ordered by name then code. The
    * order is in the SQL, so callers must pass an unsorted {@link Pageable}.

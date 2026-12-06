@@ -185,4 +185,28 @@ class StoreRepositoryTest {
     assertThat(unknown).isEmpty();
     assertThat(inactive).isEmpty();
   }
+
+  @Test
+  @DisplayName("B1: existsByIdAndActiveTrue is true only for active stores")
+  void existsByIdAndActiveTrueIsTrueOnlyForActiveStores() {
+    // Arrange
+    jdbcTemplate.update(
+        "INSERT INTO stores (name, code, address_line_1, city, state, pincode, phone, is_active)"
+            + " VALUES ('Bakeby Closed', 'closed-2', '1 Closed Road', 'Faridabad', 'Haryana',"
+            + " '121007', '+91 129 4000 9998', FALSE)");
+    UUID sector15Id =
+        jdbcTemplate.queryForObject("SELECT id FROM stores WHERE code = 'sector-15'", UUID.class);
+    UUID inactiveId =
+        jdbcTemplate.queryForObject("SELECT id FROM stores WHERE code = 'closed-2'", UUID.class);
+
+    // Act
+    boolean active = storeRepository.existsByIdAndActiveTrue(sector15Id);
+    boolean unknown = storeRepository.existsByIdAndActiveTrue(UUID.randomUUID());
+    boolean inactive = storeRepository.existsByIdAndActiveTrue(inactiveId);
+
+    // Assert
+    assertThat(active).isTrue();
+    assertThat(unknown).isFalse();
+    assertThat(inactive).isFalse();
+  }
 }

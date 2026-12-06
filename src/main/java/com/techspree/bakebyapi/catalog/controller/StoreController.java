@@ -1,5 +1,6 @@
 package com.techspree.bakebyapi.catalog.controller;
 
+import com.techspree.bakebyapi.catalog.dto.OpeningHoursResponse;
 import com.techspree.bakebyapi.catalog.dto.StoreDetailResponse;
 import com.techspree.bakebyapi.catalog.dto.StoreResponse;
 import com.techspree.bakebyapi.catalog.service.StoreService;
@@ -21,8 +22,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Public store listing and store details. No class-level {@code @Validated}: Spring MVC validates
- * the parameter constraints itself and raises {@code HandlerMethodValidationException}.
+ * Public store listing, store details and operating hours. No class-level {@code @Validated}:
+ * Spring MVC validates the parameter constraints itself and raises {@code
+ * HandlerMethodValidationException}.
  */
 @Slf4j
 @RestController
@@ -47,5 +49,10 @@ public class StoreController {
   @GetMapping("/{storeId}")
   public ApiResponse<StoreDetailResponse> getStore(@PathVariable UUID storeId) {
     return ApiResponse.of(storeService.getStore(storeId));
+  }
+
+  @GetMapping("/{storeId}/operating-hours")
+  public ApiResponse<List<OpeningHoursResponse>> getOperatingHours(@PathVariable UUID storeId) {
+    return ApiResponse.of(storeService.getOperatingHours(storeId));
   }
 }
