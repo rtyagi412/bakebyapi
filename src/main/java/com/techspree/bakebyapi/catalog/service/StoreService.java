@@ -76,6 +76,13 @@ public class StoreService {
               log.debug("Store not found storeId={}", storeId);
               return new ResourceNotFoundException("Store", storeId);
             });
+    StoreDetailResponse result = storeMapper.toDetailResponse(store, weekFor(storeId));
+    log.debug("Got store storeId={}", storeId);
+    return result;
+  }
+
+  /** Seven entries, Monday to Sunday; a day with no stored row is reported as closed. */
+  private List<OpeningHoursResponse> weekFor(UUID storeId) {
     Map<Short, StoreOperatingHours> hoursByDay =
         hoursRepository.findByStoreIdOrderByDayOfWeek(storeId).stream()
             .collect(Collectors.toMap(StoreOperatingHours::getDayOfWeek, Function.identity()));
@@ -84,8 +91,6 @@ public class StoreService {
       StoreOperatingHours row = hoursByDay.get((short) day.getValue());
       week.add(row != null ? storeMapper.toOpeningHoursResponse(row) : storeMapper.closedDay(day));
     }
-    StoreDetailResponse result = storeMapper.toDetailResponse(store, week);
-    log.debug("Got store storeId={}", storeId);
-    return result;
+    return week;
   }
 }

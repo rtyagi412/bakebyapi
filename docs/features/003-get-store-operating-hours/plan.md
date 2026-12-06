@@ -26,7 +26,7 @@ Context: adds public `GET /api/v1/stores/{storeId}/operating-hours`, returning o
 ## Order of work
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
-| B1 | Shared weekly-hours builder and active-store existence check (groundwork, no behaviour change) | AC-10 | - | todo |
+| B1 | Shared weekly-hours builder and active-store existence check (groundwork, no behaviour change) | AC-10 | - | done |
 | B2 | Get a store's operating hours, end to end | AC-1 to AC-9, AC-11, AC-12 | B1 | todo |
 
 ---
@@ -47,9 +47,9 @@ Context: adds public `GET /api/v1/stores/{storeId}/operating-hours`, returning o
 - `StoreService`: move steps 2 and 3 of `getStore` (load rows by `findByStoreIdOrderByDayOfWeek`, index by day, fill `MONDAY` to `SUNDAY`, `closedDay` for missing days) into `private List<OpeningHoursResponse> weekFor(UUID storeId)`. `getStore` keeps its active-store lookup and now calls `weekFor(storeId)`. No other change to `getStore`.
 
 **Done when**
-- [ ] Test above written and passing; no existing test edited
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green
+- [x] Test above written and passing; no existing test edited
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
