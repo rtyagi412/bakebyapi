@@ -31,7 +31,7 @@ Context: adds public `GET /api/v1/stores/{storeId}/delivery-zones/{pinCode}` ret
 ## Order of work
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
-| B1 | Delivery-zone entity and active-zone lookup (groundwork, no endpoint) | none (supports AC-2, AC-6 to AC-9; check: `ddl-auto: validate`) | - | todo |
+| B1 | Delivery-zone entity and active-zone lookup (groundwork, no endpoint) | none (supports AC-2, AC-6 to AC-9; check: `ddl-auto: validate`) | - | done |
 | B2 | Get a store's delivery zone by pincode, end to end | AC-1 to AC-14 | B1 | todo |
 
 ---
@@ -54,9 +54,9 @@ Context: adds public `GET /api/v1/stores/{storeId}/delivery-zones/{pinCode}` ret
 - `StoreDeliveryZone` and `StoreDeliveryZoneRepository` as listed above. Javadoc on the query: "The active zone of an active store for a pincode; empty for an unknown or inactive store, an unserved pincode or an inactive zone." Derived query only, no string SQL.
 
 **Done when**
-- [ ] Tests above written and passing; no existing test edited
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing; no existing test edited
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
