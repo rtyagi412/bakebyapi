@@ -32,7 +32,7 @@ Context: adds public `GET /api/v1/stores/{storeId}/delivery-zones/{pinCode}` ret
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B1 | Delivery-zone entity and active-zone lookup (groundwork, no endpoint) | none (supports AC-2, AC-6 to AC-9; check: `ddl-auto: validate`) | - | done |
-| B2 | Get a store's delivery zone by pincode, end to end | AC-1 to AC-14 | B1 | todo |
+| B2 | Get a store's delivery zone by pincode, end to end | AC-1 to AC-14 | B1 | done |
 
 ---
 
@@ -108,9 +108,9 @@ JDBC inserts for test stores use every NOT NULL column of V001 (`name`, `code`, 
 - `SecurityConfig`: add `ApiPaths.V1 + "/stores/*/delivery-zones/*"` to the GET `permitAll()` matchers; Javadoc updated. `anyRequest().authenticated()` unchanged.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green (`BUILD SUCCESS`, 0 failures, 0 errors) and `./mvnw spotless:check` clean
+- [x] Tests above written and passing
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
+- [x] `./mvnw verify` green (`BUILD SUCCESS`, 0 failures, 0 errors) and `./mvnw spotless:check` clean
 - [ ] App run (verifier): `GET /api/v1/stores/<sector-15 id>/delivery-zones/121006` gives 200 with the AC-2 body; `/121001` gives 404; `/12100` gives 400; `/abc/delivery-zones/121006` gives 400; `DELETE` gives 401; `GET /api/v1/stores/<sector-15 id>` still 200. Status and body shown for each.
 
 ## Risks

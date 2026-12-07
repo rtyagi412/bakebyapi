@@ -7,12 +7,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.techspree.bakebyapi.catalog.dto.DeliveryZoneResponse;
 import com.techspree.bakebyapi.catalog.dto.OpeningHoursResponse;
 import com.techspree.bakebyapi.catalog.dto.StoreDetailResponse;
 import com.techspree.bakebyapi.catalog.dto.StoreResponse;
 import com.techspree.bakebyapi.catalog.service.StoreService;
 import com.techspree.bakebyapi.common.config.SecurityConfig;
 import com.techspree.bakebyapi.common.exception.ResourceNotFoundException;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -380,5 +382,116 @@ class StoreControllerTest {
         .isEqualTo("must be a valid UUID");
     assertThat(result).bodyText().doesNotContain(echoFragment).doesNotContain("<");
     verify(storeService, never()).getOperatingHours(any());
+  }
+
+  private static final String ZONE_URL = "/api/v1/stores/{storeId}/delivery-zones/{pinCode}";
+
+  @Test
+  @DisplayName("AC-2/AC-4: GET delivery-zone wraps the service result in data with no page")
+  void getDeliveryZoneReturnsServiceResult() {
+    // Arrange
+    UUID storeId = UUID.fromString("0193a1b2-0000-7000-8000-000000000002");
+    given(storeService.getDeliveryZone(storeId, "121006"))
+        .willReturn(
+            new DeliveryZoneResponse("121006", new BigDecimal("40.00"), new BigDecimal("499.00")));
+
+    // Act
+    MvcTestResult result = mvc.get().uri(ZONE_URL, storeId, "121006").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.data.pincode").isEqualTo("121006");
+    assertThat(result).bodyJson().extractingPath("$.data.deliveryFee").isInstanceOf(Number.class);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.minimumOrderAmount")
+        .isInstanceOf(Number.class);
+    assertThat(result)
+        .bodyText()
+        .contains("\"deliveryFee\":40.00", "\"minimumOrderAmount\":499.00");
+    assertThat(result).bodyJson().doesNotHavePath("$.page");
+    verify(storeService).getDeliveryZone(storeId, "121006");
+  }
+
+  @Test
+  @DisplayName("AC-6: a zone the service cannot find is 404 NOT_FOUND ErrorDetails, id not echoed")
+  void getDeliveryZoneNotFoundIsErrorDetails() {
+    // Arrange
+    UUID storeId = UUID.fromString("0193a1b2-0000-7000-8000-0000000000ff");
+    given(storeService.getDeliveryZone(storeId, "121006"))
+        .willThrow(new ResourceNotFoundException("Delivery zone", storeId));
+
+    // Act
+    MvcTestResult result = mvc.get().uri(ZONE_URL, storeId, "121006").exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(404);
+    assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Not Found");
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+    assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("Delivery zone not found");
+    assertThat(result).bodyJson().doesNotHavePath("$.errors");
+    assertThat(result).bodyText().doesNotContain(storeId.toString(), "121006");
+  }
+
+  static Stream<Arguments> badPinCodes() {
+    return Stream.of(
+        Arguments.of("12100", "12100"),
+        Arguments.of("1210066", "1210066"),
+        Arguments.of("12100a", "12100a"),
+        Arguments.of("%3Cscript%3E", "script"));
+  }
+
+  @ParameterizedTest(name = "[{index}] pinCode {0} is rejected")
+  @MethodSource("badPinCodes")
+  @DisplayName("AC-11: a pinCode that is not 6 digits is 400, field pinCode, service not called")
+  void getDeliveryZoneBadPinCodeIs400(String rawPathSegment, String echoFragment) {
+    // Arrange
+    UUID storeId = UUID.fromString("0193a1b2-0000-7000-8000-000000000002");
+
+    // Act
+    MvcTestResult result =
+        mvc.get()
+            .uri(URI.create("/api/v1/stores/" + storeId + "/delivery-zones/" + rawPathSegment))
+            .exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(400);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors").asArray().hasSize(1);
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("pinCode");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("must be exactly 6 digits");
+    assertThat(result).bodyText().doesNotContain(echoFragment).doesNotContain("<");
+    verify(storeService, never()).getDeliveryZone(any(), any());
+  }
+
+  @ParameterizedTest(name = "[{index}] /api/v1/stores/{0}/delivery-zones/121006 is rejected")
+  @MethodSource("malformedStoreIds")
+  @DisplayName("AC-12: a non-UUID storeId on delivery-zones is 400 and the service is not called")
+  void getDeliveryZoneMalformedStoreIdIs400(String rawPathSegment, String echoFragment) {
+    // Act
+    MvcTestResult result =
+        mvc.get()
+            .uri(URI.create("/api/v1/stores/" + rawPathSegment + "/delivery-zones/121006"))
+            .exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("storeId");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.errors[0].message")
+        .isEqualTo("must be a valid UUID");
+    assertThat(result).bodyText().doesNotContain(echoFragment).doesNotContain("<");
+    verify(storeService, never()).getDeliveryZone(any(), any());
   }
 }

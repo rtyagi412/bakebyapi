@@ -1,5 +1,6 @@
 package com.techspree.bakebyapi.catalog.controller;
 
+import com.techspree.bakebyapi.catalog.dto.DeliveryZoneResponse;
 import com.techspree.bakebyapi.catalog.dto.OpeningHoursResponse;
 import com.techspree.bakebyapi.catalog.dto.StoreDetailResponse;
 import com.techspree.bakebyapi.catalog.dto.StoreResponse;
@@ -22,8 +23,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Public store listing, store details and operating hours. No class-level {@code @Validated}:
- * Spring MVC validates the parameter constraints itself and raises {@code
+ * Public store listing, store details, operating hours and delivery zones. No class-level
+ * {@code @Validated}: Spring MVC validates the parameter constraints itself and raises {@code
  * HandlerMethodValidationException}.
  */
 @Slf4j
@@ -54,5 +55,13 @@ public class StoreController {
   @GetMapping("/{storeId}/operating-hours")
   public ApiResponse<List<OpeningHoursResponse>> getOperatingHours(@PathVariable UUID storeId) {
     return ApiResponse.of(storeService.getOperatingHours(storeId));
+  }
+
+  @GetMapping("/{storeId}/delivery-zones/{pinCode}")
+  public ApiResponse<DeliveryZoneResponse> getDeliveryZone(
+      @PathVariable UUID storeId,
+      @PathVariable("pinCode") @Pattern(regexp = "^[0-9]{6}$", message = "must be exactly 6 digits")
+          String pinCode) {
+    return ApiResponse.of(storeService.getDeliveryZone(storeId, pinCode));
   }
 }
