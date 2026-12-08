@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -242,5 +243,50 @@ class SecurityConfigTest {
         .isNotEqualTo(HttpStatus.UNAUTHORIZED.value())
         .isNotEqualTo(HttpStatus.FORBIDDEN.value());
     assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+  }
+
+  @ParameterizedTest(name = "[{index}] {0} {1} without a token is 401")
+  @CsvSource({
+    "POST,/api/v1/categories",
+    "PUT,/api/v1/categories",
+    "DELETE,/api/v1/categories",
+    "POST,/api/v1/categories/0193a1b2-0000-7000-8000-000000000001",
+    "PUT,/api/v1/categories/0193a1b2-0000-7000-8000-000000000001",
+    "DELETE,/api/v1/categories/0193a1b2-0000-7000-8000-000000000001"
+  })
+  @DisplayName("AC-10: POST, PUT and DELETE on both category paths without a token are 401")
+  void writeMethodsOnCategoriesWithoutTokenAre401(String method, String path) {
+    // Act
+    MvcTestResult result = mvc.method(HttpMethod.valueOf(method)).uri(path).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(401);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("AC-10: GET /api/v1/categories/{categoryId}/x without a token is 401")
+  void deeperPathUnderCategoryIs401() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/categories/{categoryId}/x", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @ParameterizedTest(name = "[{index}] GET {0} is on the allow-list")
+  @ValueSource(
+      strings = {"/api/v1/categories", "/api/v1/categories/0193a1b2-0000-7000-8000-000000000001"})
+  @DisplayName("C-1: both category GET routes are on the allow-list (404 here, not 401)")
+  void getCategoryRoutesAreOnAllowList(String path) {
+    // Act
+    MvcTestResult result = mvc.get().uri(path).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
   }
 }
