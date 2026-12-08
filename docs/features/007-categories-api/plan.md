@@ -38,7 +38,7 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B1 | Category index, entity and queries | AC-12 | - | done |
-| B2 | List and get categories, end to end | AC-1 to AC-11, AC-13 | B1 | todo |
+| B2 | List and get categories, end to end | AC-1 to AC-11, AC-13 | B1 | done |
 
 ---
 
@@ -101,6 +101,8 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 | `SecurityConfigTest.writeMethodsOnCategoriesWithoutTokenAre401` (POST, PUT, DELETE on both paths) | existing slice, add only | AC-10 |
 | `SecurityConfigTest.deeperPathUnderCategoryIs401` | same | AC-10 |
 | `SecurityConfigTest.getCategoryRoutesAreOnAllowList` | same | C-1: not 401/403 |
+| `BrowseCategoriesIntegrationTest.pagingAndSortParamsAreIgnored` | `@SpringBootTest` | AC-2, spec section 3 (added during the build) |
+| `CategoryControllerTest.listCategoriesUnexpectedFailureIs500` | `@WebMvcTest` | spec section 3, 500 (added during the build) |
 | all existing tests, unchanged | | AC-13 |
 
 **Changes**
@@ -114,9 +116,9 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 - `SecurityConfig`: add `ApiPaths.V1 + "/categories"` and `ApiPaths.V1 + "/categories/*"` to the GET `permitAll()` matchers; list both in the class Javadoc.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green and `./mvnw spotless:check` clean
+- [x] Tests above written and passing
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
+- [x] `./mvnw verify` green and `./mvnw spotless:check` clean
 - [ ] App run (verifier): list gives 200 with 5 categories; get `cakes` 200; random UUID 404; `/abc` 400; `DELETE` 401; `GET /api/v1/stores` still 200. Status and body shown for each.
 
 ## Risks

@@ -17,10 +17,11 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 /**
  * Default-deny, stateless security. The only public routes, in this single allow-list and GET only,
  * are {@code GET /api/v1/stores}, {@code GET /api/v1/stores/{storeId}} (exactly one path segment),
- * {@code GET /api/v1/stores/{storeId}/operating-hours} and {@code GET
- * /api/v1/stores/{storeId}/delivery-zones/{pinCode}}; other deeper paths stay private, and every
- * other request needs authentication. 401 and 403 are handed to the global exception handler, so
- * they come back as {@code ErrorDetails} like every other error.
+ * {@code GET /api/v1/stores/{storeId}/operating-hours}, {@code GET
+ * /api/v1/stores/{storeId}/delivery-zones/{pinCode}}, {@code GET /api/v1/categories} and {@code GET
+ * /api/v1/categories/{categoryId}} (exactly one path segment); other deeper paths stay private, and
+ * every other request needs authentication. 401 and 403 are handed to the global exception handler,
+ * so they come back as {@code ErrorDetails} like every other error.
  */
 @Configuration
 @EnableWebSecurity
@@ -49,7 +50,9 @@ public class SecurityConfig {
                     ApiPaths.V1 + "/stores",
                     ApiPaths.V1 + "/stores/*",
                     ApiPaths.V1 + "/stores/*/operating-hours",
-                    ApiPaths.V1 + "/stores/*/delivery-zones/*")
+                    ApiPaths.V1 + "/stores/*/delivery-zones/*",
+                    ApiPaths.V1 + "/categories",
+                    ApiPaths.V1 + "/categories/*")
                 .permitAll()
                 .anyRequest()
                 .authenticated())
