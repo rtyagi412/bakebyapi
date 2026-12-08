@@ -24,3 +24,20 @@ Catalog schema and seed data only. No entity, repository or endpoint.
 
 - `V001` to `V013` applied to an empty `postgres:18` container; 30 rows seeded, each with a product.
 - `NOT NULL`, primary key, foreign key, unique and check constraints each rejected a bad row; a valid row was accepted.
+
+## allergens
+
+### Files that change
+
+- `src/main/resources/db/migration/V014__create_allergens.sql`: the table.
+- `src/main/resources/db/migration/V015__seed_allergens.sql`: eight allergens.
+
+### Decisions
+
+- `name` is unique (case-sensitive).
+- `description` is a nullable `VARCHAR(500)`.
+
+### Verification (2026-12-08)
+
+- `V001` to `V015` applied to an empty `postgres:18` container; 8 rows seeded.
+- `NOT NULL`, primary key, unique and length limits each rejected a bad row; a valid row was accepted.
