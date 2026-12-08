@@ -37,7 +37,7 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 ## Order of work
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
-| B1 | Category index, entity and queries | AC-12 | - | todo |
+| B1 | Category index, entity and queries | AC-12 | - | done |
 | B2 | List and get categories, end to end | AC-1 to AC-11, AC-13 | B1 | todo |
 
 ---
@@ -55,6 +55,8 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 | `CategoryRepositoryTest.categoryEntityMapsSeedRow` | AC-12: entity validates; `cakes` maps every column |
 | `CategoryRepositoryTest.findsActiveInDisplayOrderThenName` | supports AC-2 to AC-4: JDBC rows with equal `display_order` and one inactive row |
 | `CategoryRepositoryTest.findByIdAndActiveTrueIsEmptyForInactiveOrUnknown` | supports AC-8, AC-9 |
+| `CategoryRepositoryTest.findsNothingWhenNoCategoryIsActive` | supports AC-5 (added during the build) |
+| `CategoryRepositoryTest.mapsAbsentDescriptionAndImageAsNull` | supports AC-7 (added during the build) |
 
 **Changes**
 - `V020__add_categories_display_order_index.sql`: `CREATE INDEX idx_categories_display_order_name ON categories (display_order, name) WHERE is_active;`
@@ -65,9 +67,9 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
   `Optional<Category> findByIdAndActiveTrue(UUID id);`
 
 **Done when**
-- [ ] Tests above written and passing; no existing test edited
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing; no existing test edited
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
