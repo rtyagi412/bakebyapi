@@ -58,3 +58,24 @@ Catalog schema and seed data only. No entity, repository or endpoint.
 
 - `V001` to `V017` applied to an empty `postgres:18` container; 25 rows seeded.
 - `NOT NULL`, primary key, foreign keys and unique each rejected a bad row; a valid row was accepted.
+
+## store_product_availabilities
+
+### Files that change
+
+- `src/main/resources/db/migration/V018__create_store_product_availabilities.sql`: availability of a variant at a store.
+- `src/main/resources/db/migration/V019__seed_store_product_availabilities.sql`: 330 rows, 11 stores by 30 variants.
+
+### Decisions
+
+- Availability is per variant, not per product; `(store_id, product_variant_id)` is unique.
+- `is_available` defaults to `TRUE`. Ten sample pairs are seeded as unavailable.
+- The seed is one `INSERT ... SELECT` over `stores` and `product_variants`, not 330 `VALUES` rows.
+- Stores or variants added later get no rows automatically.
+
+### Verification (2026-12-08)
+
+- `V001` to `V019` applied to an empty `postgres:18` container; 320 available and 10 unavailable rows.
+- `NOT NULL`, primary key, foreign keys and unique each rejected a bad row; a valid row was accepted.
+- `check-schema-rules.sh` and `check-api-rules.sh`: `OK`.
+- `./mvnw verify`: 135 tests, 0 failures, 0 errors, `BUILD SUCCESS`.
