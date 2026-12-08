@@ -26,6 +26,7 @@ Context: adds public `GET /api/v1/stores/{storeId}/delivery-zones/{pinCode}` ret
 - `…test/common/config/SecurityConfigTest.java` (changed): add tests only
 
 **Docs**
+- `docs/features/004-get-store-delivery-zone/intent.md`, `spec.md` (new)
 - `docs/features/004-get-store-delivery-zone/plan.md` (new); block status updates go in the same commits as the code (feat/* hook).
 
 ## Order of work
@@ -111,7 +112,7 @@ JDBC inserts for test stores use every NOT NULL column of V001 (`name`, `code`, 
 - [x] Tests above written and passing
 - [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
 - [x] `./mvnw verify` green (`BUILD SUCCESS`, 0 failures, 0 errors) and `./mvnw spotless:check` clean
-- [ ] App run (verifier): `GET /api/v1/stores/<sector-15 id>/delivery-zones/121006` gives 200 with the AC-2 body; `/121001` gives 404; `/12100` gives 400; `/abc/delivery-zones/121006` gives 400; `DELETE` gives 401; `GET /api/v1/stores/<sector-15 id>` still 200. Status and body shown for each.
+- [x] App run (verifier): `GET /api/v1/stores/<sector-15 id>/delivery-zones/121006` gives 200 with the AC-2 body; `/121001` gives 404; `/12100` gives 400; `/abc/delivery-zones/121006` gives 400; `DELETE` gives 401; `GET /api/v1/stores/<sector-15 id>` still 200. Status and body shown for each.
 
 ## Risks
 - **What it could break:** `StoreController`, `StoreService` and `SecurityConfig` gain members only; no existing method changes. Constructor injection adds two collaborators to `StoreService`, so any test that builds it by hand would fail to compile (none known; tests use `@MockitoBean`). No schema change.
@@ -142,5 +143,5 @@ JDBC inserts for test stores use every NOT NULL column of V001 (`name`, `code`, 
 ## Assumptions
 - Branch `feat/004-get-store-delivery-zone` is cut from `origin/main` (includes PR #5) by `/build-feature`; the current checkout `feat/003-…` is not built on.
 - Uncommitted local edits to `.mvn/wrapper/maven-wrapper.properties` and `src/main/resources/application.yaml` are not part of this feature and are not committed.
-- Spec Status is still Draft; running `/plan 004` is treated as the product owner's approval, and the spec's Status is set to Approved together with the plan.
+- Spec Status was Draft when this plan was written; running `/plan 004` is treated as the product owner's approval, and the spec's Status is set to Approved together with the plan.
 - Seed rows from V002 and V006 are present; tests that need other states insert their own rows via JDBC in a rolled-back transaction.
