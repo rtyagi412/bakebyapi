@@ -6,8 +6,6 @@
 
 Context: customers cannot see Bakeby's categories. This adds public `GET /api/v1/categories` (all active, by `display_order` then `name`) and `GET /api/v1/categories/{categoryId}` (one active category, else 404). The `categories` table and its seed exist (V008, V009). Reuses `BaseEntity`, `BaseRepository`, `CentralMapperConfig`, `ApiResponse.of`, `ResourceNotFoundException` and the type-mismatch handler in `GlobalExceptionHandler`. One index migration, no new dependency, no new `ErrorCode`.
 
-On approval, this plan is saved as `docs/features/007-categories-api/plan.md` with Status Approved. No code is written in this step.
-
 Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/java/com/techspree/bakebyapi`.
 
 ## Files that change
@@ -119,7 +117,7 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 - [x] Tests above written and passing
 - [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
 - [x] `./mvnw verify` green and `./mvnw spotless:check` clean
-- [ ] App run (verifier): list gives 200 with 5 categories; get `cakes` 200; random UUID 404; `/abc` 400; `DELETE` 401; `GET /api/v1/stores` still 200. Status and body shown for each.
+- [x] App run (verifier): list gives 200 with 5 categories; get `cakes` 200; random UUID 404; `/abc` 400; `DELETE` 401; `GET /api/v1/stores` still 200. Status and body shown for each.
 
 ## Risks
 - **What it could break:** only `SecurityConfig` changes among existing files, by two matchers. No existing endpoint, table or row changes. `V020` adds an index to a 5-row table.
