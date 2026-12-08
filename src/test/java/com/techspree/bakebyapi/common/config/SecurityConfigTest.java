@@ -188,4 +188,59 @@ class SecurityConfigTest {
         .isNotEqualTo(HttpStatus.FORBIDDEN.value());
     assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
   }
+
+  @ParameterizedTest(name = "[{index}] {0} on a delivery zone without a token is 401")
+  @ValueSource(strings = {"POST", "PUT", "DELETE"})
+  @DisplayName("AC-10: POST, PUT and DELETE on a delivery zone without a token are 401")
+  void writeMethodsOnDeliveryZoneWithoutTokenAre401(String method) {
+    // Act
+    MvcTestResult result =
+        mvc.method(HttpMethod.valueOf(method))
+            .uri("/api/v1/stores/{storeId}/delivery-zones/121006", STORE_ID)
+            .exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(401);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("AC-10: GET /api/v1/stores/{storeId}/delivery-zones (no pincode) is 401")
+  void deliveryZonesWithoutPincodeIs401() {
+    // Act
+    MvcTestResult result =
+        mvc.get().uri("/api/v1/stores/{storeId}/delivery-zones", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("AC-10: GET /api/v1/stores/{storeId}/delivery-zones/121006/x is 401")
+  void deeperPathUnderDeliveryZoneIs401() {
+    // Act
+    MvcTestResult result =
+        mvc.get().uri("/api/v1/stores/{storeId}/delivery-zones/121006/x", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("C-2: GET /api/v1/stores/{storeId}/delivery-zones/121006 is on the allow-list")
+  void getDeliveryZoneIsOnAllowList() {
+    // Act
+    MvcTestResult result =
+        mvc.get().uri("/api/v1/stores/{storeId}/delivery-zones/121006", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result.getResponse().getStatus())
+        .isNotEqualTo(HttpStatus.UNAUTHORIZED.value())
+        .isNotEqualTo(HttpStatus.FORBIDDEN.value());
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+  }
 }
