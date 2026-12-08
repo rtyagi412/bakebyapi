@@ -41,3 +41,20 @@ Catalog schema and seed data only. No entity, repository or endpoint.
 
 - `V001` to `V015` applied to an empty `postgres:18` container; 8 rows seeded.
 - `NOT NULL`, primary key, unique and length limits each rejected a bad row; a valid row was accepted.
+
+## product_allergens
+
+### Files that change
+
+- `src/main/resources/db/migration/V016__create_product_allergens.sql`: links `products` and `allergens`.
+- `src/main/resources/db/migration/V017__seed_product_allergens.sql`: 25 links across the ten products.
+
+### Decisions
+
+- `(product_id, allergen_id)` is unique; both foreign keys are indexed.
+- The links are sample data from typical recipes, not real allergen information.
+
+### Verification (2026-12-08)
+
+- `V001` to `V017` applied to an empty `postgres:18` container; 25 rows seeded.
+- `NOT NULL`, primary key, foreign keys and unique each rejected a bad row; a valid row was accepted.
