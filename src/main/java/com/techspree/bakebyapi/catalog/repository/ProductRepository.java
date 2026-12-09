@@ -2,6 +2,7 @@ package com.techspree.bakebyapi.catalog.repository;
 
 import com.techspree.bakebyapi.catalog.entity.Product;
 import com.techspree.bakebyapi.common.persistence.BaseRepository;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +41,10 @@ public interface ProductRepository extends BaseRepository<Product> {
           + " where p.active = true and c.active = true and exists"
           + " (select v.id from ProductVariant v where v.product = p and v.active = true)"
           + FILTERS;
+
+  /** One visible product, or empty when it is unknown or hidden. */
+  @Query(SELECT_VISIBLE + " and p.id = :productId" + GROUP_BY)
+  Optional<ProductSummary> findVisibleById(@Param("productId") UUID productId);
 
   /** Visible products ordered by name, then id. */
   @Query(

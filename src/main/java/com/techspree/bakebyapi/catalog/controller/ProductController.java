@@ -1,5 +1,6 @@
 package com.techspree.bakebyapi.catalog.controller;
 
+import com.techspree.bakebyapi.catalog.dto.ProductDetailResponse;
 import com.techspree.bakebyapi.catalog.dto.ProductQuery;
 import com.techspree.bakebyapi.catalog.dto.ProductResponse;
 import com.techspree.bakebyapi.catalog.dto.ProductSort;
@@ -16,6 +17,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,5 +52,10 @@ public class ProductController {
         new ProductQuery(
             categoryId, vegetarian, search, ProductSort.fromValue((String) sort), page, size);
     return ApiResponse.ofPage(productService.listProducts(query));
+  }
+
+  @GetMapping("/{productId}")
+  public ApiResponse<ProductDetailResponse> getProduct(@PathVariable UUID productId) {
+    return ApiResponse.of(productService.getProduct(productId));
   }
 }

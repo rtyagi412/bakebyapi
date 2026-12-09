@@ -303,4 +303,47 @@ class SecurityConfigTest {
     assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
     assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
   }
+
+  @ParameterizedTest(name = "[{index}] {0} {1} without a token is 401")
+  @CsvSource({
+    "POST,/api/v1/products",
+    "PUT,/api/v1/products",
+    "DELETE,/api/v1/products",
+    "POST,/api/v1/products/0193a1b2-0000-7000-8000-000000000101",
+    "PUT,/api/v1/products/0193a1b2-0000-7000-8000-000000000101",
+    "DELETE,/api/v1/products/0193a1b2-0000-7000-8000-000000000101"
+  })
+  @DisplayName("AC-24: POST, PUT and DELETE on both product paths without a token are 401")
+  void writeMethodsOnProductsWithoutTokenAre401(String method, String path) {
+    // Act
+    MvcTestResult result = mvc.method(HttpMethod.valueOf(method)).uri(path).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(401);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("AC-24: GET /api/v1/products/{productId}/x without a token is 401")
+  void deeperPathUnderProductIs401() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/products/{productId}/x", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED");
+  }
+
+  @Test
+  @DisplayName("C-1: GET /api/v1/products/{productId} is on the allow-list (404 here, not 401)")
+  void getProductRoutesAreOnAllowList() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/products/{productId}", STORE_ID).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+  }
 }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.techspree.bakebyapi.TestcontainersConfiguration;
 import jakarta.persistence.EntityManagerFactory;
+import java.net.URI;
 import java.util.UUID;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.hibernate.SessionFactory;
@@ -540,5 +541,193 @@ class BrowseProductsIntegrationTest {
     assertThat(five).bodyJson().extractingPath("$.data").asArray().hasSize(5);
     assertThat(statementsForOne).isPositive();
     assertThat(statementsForFive).isEqualTo(statementsForOne);
+  }
+
+  private UUID productId(String slug) {
+    return jdbcTemplate.queryForObject("SELECT id FROM products WHERE slug = ?", UUID.class, slug);
+  }
+
+  @Test
+  @DisplayName("AC-1: list and detail without an Authorization header are 200 application/json")
+  void publicCallsReturnJson() {
+    // Act
+    MvcTestResult list = mvc.get().uri(LIST).exchange();
+    MvcTestResult detail = mvc.get().uri(LIST + "/" + productId("walnut-brownie")).exchange();
+
+    // Assert
+    assertThat(list).hasStatus(HttpStatus.OK);
+    assertThat(list).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(detail).hasStatus(HttpStatus.OK);
+    assertThat(detail).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+  }
+
+  @Test
+  @DisplayName("AC-18: an inactive cheapest variant is ignored in list fromPrice, sort and detail")
+  void inactiveVariantNeverCounts() {
+    // Arrange: Whole Wheat Loaf loses its 60.00 variant; its cheapest active one is 110.00
+    jdbcTemplate.update(
+        "UPDATE product_variants SET is_active = FALSE WHERE sku = ?", "bread-whole-wheat-400g");
+
+    // Act
+    MvcTestResult list = mvc.get().uri(LIST + "?sort=price,asc").exchange();
+    MvcTestResult detail = mvc.get().uri(LIST + "/" + productId("whole-wheat-loaf")).exchange();
+
+    // Assert: ties at 110.00 (Walnut Brownie, Whole Wheat Loaf) fall back to name
+    assertNames(
+        list,
+        "Chicken Puff",
+        "Butter Croissant",
+        "Walnut Brownie",
+        "Whole Wheat Loaf",
+        "Garlic Bread",
+        "Mango Mousse Cup",
+        "Oat Raisin Cookies",
+        "Choco Chip Cookies",
+        "Classic Vanilla Sponge Cake",
+        "Chocolate Truffle Cake");
+    assertThat(list).bodyJson().extractingPath("$.data[3].fromPrice").isEqualTo(110.00);
+    assertThat(detail).hasStatus(HttpStatus.OK);
+    assertThat(detail).bodyJson().extractingPath("$.data.fromPrice").isEqualTo(110.00);
+    assertThat(detail)
+        .bodyJson()
+        .extractingPath("$.data.variants[*].name")
+        .asArray()
+        .containsExactly("800 g", "1.2 kg");
+    assertThat(detail)
+        .bodyJson()
+        .extractingPath("$.data.variants[*].price")
+        .asArray()
+        .containsExactly(110.00, 160.00);
+  }
+
+  @Test
+  @DisplayName("AC-19: Walnut Brownie has 3 variants, 5 allergens in order, exact keys, no sku")
+  void getsProductWithVariantsAndAllergens() {
+    // Arrange
+    UUID id = productId("walnut-brownie");
+
+    // Act
+    MvcTestResult result = mvc.get().uri(LIST + "/" + id).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data")
+        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+        .containsOnlyKeys(
+            "id",
+            "name",
+            "slug",
+            "description",
+            "imageUrl",
+            "vegetarian",
+            "category",
+            "fromPrice",
+            "variants",
+            "allergens");
+    assertThat(result).bodyJson().extractingPath("$.data.id").isEqualTo(id.toString());
+    assertThat(result).bodyJson().extractingPath("$.data.name").isEqualTo("Walnut Brownie");
+    assertThat(result).bodyJson().extractingPath("$.data.slug").isEqualTo("walnut-brownie");
+    assertThat(result).bodyJson().extractingPath("$.data.vegetarian").isEqualTo(false);
+    assertThat(result).bodyJson().extractingPath("$.data.fromPrice").isEqualTo(110.00);
+    assertThat(result).bodyJson().extractingPath("$.data.category.slug").isEqualTo("desserts");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.variants[*].name")
+        .asArray()
+        .containsExactly("Single", "Box of 6", "Box of 12");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.variants[*].price")
+        .asArray()
+        .containsExactly(110.00, 600.00, 1140.00);
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.variants")
+        .asInstanceOf(InstanceOfAssertFactories.list(Object.class))
+        .allSatisfy(variant ->
+            assertThat(variant)
+                .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+                .containsOnlyKeys("id", "name", "price"));
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.allergens[*].name")
+        .asArray()
+        .containsExactly("Eggs", "Gluten", "Milk", "Soy", "Tree Nuts");
+    assertThat(result)
+        .bodyJson()
+        .extractingPath("$.data.allergens")
+        .asInstanceOf(InstanceOfAssertFactories.list(Object.class))
+        .allSatisfy(allergen ->
+            assertThat(allergen)
+                .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+                .containsOnlyKeys("id", "name", "description"));
+    assertThat(result).bodyText().doesNotContain("sku").doesNotContain("dessert-walnut-brownie");
+  }
+
+  @Test
+  @DisplayName("AC-20: a visible product with no allergen rows has allergens []")
+  void productWithoutAllergensHasEmptyList() {
+    // Arrange
+    jdbcTemplate.update(
+        "DELETE FROM product_allergens WHERE product_id = ?", productId("garlic-bread"));
+
+    // Act
+    MvcTestResult result = mvc.get().uri(LIST + "/" + productId("garlic-bread")).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.OK);
+    assertThat(result).bodyJson().extractingPath("$.data.allergens").asArray().isEmpty();
+    assertThat(result).bodyJson().extractingPath("$.data.variants").asArray().hasSize(3);
+  }
+
+  @ParameterizedTest(name = "[{index}] {0} product is 404 like an unknown id")
+  @ValueSource(strings = {"inactive", "inactive-category", "no-active-variant"})
+  @DisplayName("AC-22: a hidden product is 404 NOT_FOUND, identical to a random UUID")
+  void hiddenProductIs404LikeUnknown(String kind) {
+    // Arrange
+    UUID id = productId("garlic-bread");
+    switch (kind) {
+      case "inactive" ->
+          jdbcTemplate.update("UPDATE products SET is_active = FALSE WHERE id = ?", id);
+      case "inactive-category" ->
+          jdbcTemplate.update(
+              "UPDATE categories SET is_active = FALSE WHERE id ="
+                  + " (SELECT category_id FROM products WHERE id = ?)",
+              id);
+      default ->
+          jdbcTemplate.update(
+              "UPDATE product_variants SET is_active = FALSE WHERE product_id = ?", id);
+    }
+
+    // Act
+    MvcTestResult hidden = mvc.get().uri(LIST + "/" + id).exchange();
+    MvcTestResult unknown = mvc.get().uri(LIST + "/" + UUID.randomUUID()).exchange();
+
+    // Assert
+    assertThat(hidden).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(hidden).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+    assertThat(hidden).bodyJson().extractingPath("$.status").isEqualTo(404);
+    assertThat(hidden).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+    assertThat(hidden).bodyJson().extractingPath("$.detail").isEqualTo("Product not found");
+    assertThat(unknown).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(unknown).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+    assertThat(unknown).bodyJson().extractingPath("$.detail").isEqualTo("Product not found");
+    assertThat(hidden).bodyText().doesNotContain(id.toString());
+  }
+
+  @ParameterizedTest(name = "[{index}] productId {0} is rejected")
+  @ValueSource(strings = {"abc", "123", "%3Cscript%3E"})
+  @DisplayName("AC-23: a non-UUID productId is 400 VALIDATION_FAILED on productId, not echoed")
+  void badProductIdIs400(String value) {
+    // Act
+    MvcTestResult result = mvc.get().uri(URI.create(LIST + "/" + value)).exchange();
+
+    // Assert
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+    assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("productId");
+    assertThat(result).bodyText().doesNotContain(value).doesNotContain("<script>");
   }
 }

@@ -51,7 +51,7 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 | B1 | Product index, entities and listing queries | AC-27 | - | done |
 | B2 | Single-value pattern constraint | groundwork for AC-15 | - | done |
 | B3 | List, filter, search, sort and page products | AC-2 to AC-17, AC-21, AC-25 | B1, B2 | done |
-| B4 | Get one product, end to end | AC-1, AC-18 to AC-20, AC-22 to AC-24, AC-26 | B3 | todo |
+| B4 | Get one product, end to end | AC-1, AC-18 to AC-20, AC-22 to AC-24, AC-26 | B3 | done |
 
 ---
 
@@ -209,8 +209,8 @@ Why: Spring joins repeated parameters with a comma, so `sort=name&sort=asc` woul
 - `SecurityConfig`: add `ApiPaths.V1 + "/products/*"` and the Javadoc.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] Both rule scripts end with `OK`; `./mvnw verify` green; `./mvnw spotless:check` clean
+- [x] Tests above written and passing
+- [x] Both rule scripts end with `OK`; `./mvnw verify` green; `./mvnw spotless:check` clean
 - [ ] App run (verifier), status and body shown: list 200; `?search=choc&sort=price,desc` 200; `?sort=id` 400; get a product 200; random UUID 404; `/abc` 400; `DELETE` 401; `/api/v1/stores` and `/api/v1/categories` still 200
 
 ## Risks
