@@ -48,7 +48,7 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 ## Order of work
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
-| B1 | Product index, entities and listing queries | AC-27 | - | todo |
+| B1 | Product index, entities and listing queries | AC-27 | - | done |
 | B2 | Single-value pattern constraint | groundwork for AC-15 | - | todo |
 | B3 | List, filter, search, sort and page products | AC-2 to AC-17, AC-21, AC-25 | B1, B2 | todo |
 | B4 | Get one product, end to end | AC-1, AC-18 to AC-20, AC-22 to AC-24, AC-26 | B3 | todo |
@@ -70,6 +70,10 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 | `filtersByCategoryVegetarianAndPattern` | supports AC-4 to AC-9, including patterns with escaped `%`, `_`, `\` |
 | `ordersByNameAndPriceBothWays` | supports AC-2, AC-10 to AC-12 |
 | `hidesInactiveAndVariantlessProducts` | supports AC-21: rows and total count |
+| `filtersByCategoryInEveryOrder` | supports AC-4: category filter in all four queries and the count |
+| `matchesEscapedWildcardsLiterally` | supports AC-8 |
+| `ordersEqualPricesByName`, `ordersEqualNamesById` | supports AC-2, AC-12: tie-breaks |
+| `fromPriceIgnoresInactiveVariants` | supports AC-18 |
 
 **Changes**
 - `V021__add_products_name_index.sql`: `CREATE INDEX idx_products_name ON products (name, id) WHERE is_active;`
@@ -81,16 +85,17 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 - `ProductSummary` (in `repository`, a query projection, not a DTO): `record(UUID id, String name, String slug, String description, String imageUrl, boolean vegetarian, UUID categoryId, String categoryName, String categorySlug, BigDecimal fromPrice)`.
 - `ProductRepository extends BaseRepository<Product>`: four methods with the same signature `Page<ProductSummary> m(UUID categoryId, Boolean vegetarian, String pattern, Pageable pageable)` (`@Param` on each): `findVisibleByNameAsc`, `findVisibleByNameDesc`, `findVisibleByPriceAsc`, `findVisibleByPriceDesc`. JPQL built from compile-time constants only; the caller passes an unsorted `Pageable` (as `StoreRepository.findActiveDeliveringTo`).
   - Select: `select new ...ProductSummary(p.id, p.name, p.slug, p.description, p.imageUrl, p.vegetarian, c.id, c.name, c.slug, min(v.price)) from ProductVariant v join v.product p join p.category c where v.active = true and p.active = true and c.active = true`
-  - Filters (shared constant): `and (cast(:categoryId as UUID) is null or c.id = :categoryId) and (cast(:vegetarian as Boolean) is null or p.vegetarian = :vegetarian) and lower(p.name) like lower(:pattern) escape '\'` (written `'\\'` in Java).
+  - Filters (shared constant): `and (cast(:categoryId as string) is null or c.id = :categoryId) and (cast(:vegetarian as Boolean) is null or p.vegetarian = :vegetarian) and lower(p.name) like lower(:pattern) escape '\'` (written `'\\'` in Java).
   - `group by p.id, p.name, p.slug, p.description, p.imageUrl, p.vegetarian, c.id, c.name, c.slug`
   - `order by`: `p.name, p.id` · `p.name desc, p.id` · `min(v.price), p.name, p.id` · `min(v.price) desc, p.name, p.id`
   - Count query: `select count(p) from Product p join p.category c where p.active = true and c.active = true and exists (select v.id from ProductVariant v where v.product = p and v.active = true)` plus the same filters.
   - `pattern` is never null (`%` means no search), which avoids PostgreSQL typing a null string as `bytea`.
+  - Built: the category null check casts `as string`, not `as UUID` (Hibernate rejects `UUID` as a cast target).
 
 **Done when**
-- [ ] Tests above written and passing; no existing test edited
-- [ ] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing; no existing test edited
+- [x] `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`
+- [x] `./mvnw verify` green
 
 ---
 
