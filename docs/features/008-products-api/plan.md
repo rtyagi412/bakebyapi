@@ -211,7 +211,7 @@ Why: Spring joins repeated parameters with a comma, so `sort=name&sort=asc` woul
 **Done when**
 - [x] Tests above written and passing
 - [x] Both rule scripts end with `OK`; `./mvnw verify` green; `./mvnw spotless:check` clean
-- [ ] App run (verifier), status and body shown: list 200; `?search=choc&sort=price,desc` 200; `?sort=id` 400; get a product 200; random UUID 404; `/abc` 400; `DELETE` 401; `/api/v1/stores` and `/api/v1/categories` still 200
+- [x] App run (verifier), status and body shown: list 200; `?search=choc&sort=price,desc` 200; `?sort=id` 400; get a product 200; random UUID 404; `/abc` 400; `DELETE` 401; `/api/v1/stores` and `/api/v1/categories` still 200
 
 ## Risks
 - **Riskiest step: the JPQL queries (B1).** Grouping, `min`, optional filters with null parameters and the `\` escape can each fail only at run time. They are proven by repository tests before any endpoint exists. If `cast(... ) is null` is rejected by Hibernate or PostgreSQL, change only the query text and record it here.
