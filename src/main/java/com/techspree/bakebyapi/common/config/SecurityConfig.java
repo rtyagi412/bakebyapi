@@ -19,9 +19,10 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * are {@code GET /api/v1/stores}, {@code GET /api/v1/stores/{storeId}} (exactly one path segment),
  * {@code GET /api/v1/stores/{storeId}/operating-hours}, {@code GET
  * /api/v1/stores/{storeId}/delivery-zones/{pinCode}}, {@code GET /api/v1/categories} and {@code GET
- * /api/v1/categories/{categoryId}} (exactly one path segment); other deeper paths stay private, and
- * every other request needs authentication. 401 and 403 are handed to the global exception handler,
- * so they come back as {@code ErrorDetails} like every other error.
+ * /api/v1/categories/{categoryId}} (exactly one path segment) and {@code GET /api/v1/products};
+ * other deeper paths stay private, and every other request needs authentication. 401 and 403 are
+ * handed to the global exception handler, so they come back as {@code ErrorDetails} like every
+ * other error.
  */
 @Configuration
 @EnableWebSecurity
@@ -52,7 +53,8 @@ public class SecurityConfig {
                     ApiPaths.V1 + "/stores/*/operating-hours",
                     ApiPaths.V1 + "/stores/*/delivery-zones/*",
                     ApiPaths.V1 + "/categories",
-                    ApiPaths.V1 + "/categories/*")
+                    ApiPaths.V1 + "/categories/*",
+                    ApiPaths.V1 + "/products")
                 .permitAll()
                 .anyRequest()
                 .authenticated())

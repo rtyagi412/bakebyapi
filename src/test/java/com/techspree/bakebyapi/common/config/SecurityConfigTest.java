@@ -289,4 +289,18 @@ class SecurityConfigTest {
     assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
     assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
   }
+
+  @Test
+  @DisplayName("C-1: GET /api/v1/products is on the allow-list (404 here, not 401)")
+  void getProductsIsOnAllowList() {
+    // Act
+    MvcTestResult result = mvc.get().uri("/api/v1/products").exchange();
+
+    // Assert
+    assertThat(result.getResponse().getStatus())
+        .isNotEqualTo(HttpStatus.UNAUTHORIZED.value())
+        .isNotEqualTo(HttpStatus.FORBIDDEN.value());
+    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+  }
 }
