@@ -49,7 +49,7 @@ Paths: `…` = `src/main/java/com/techspree/bakebyapi`, `…test` = `src/test/ja
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B1 | Product index, entities and listing queries | AC-27 | - | done |
-| B2 | Single-value pattern constraint | groundwork for AC-15 | - | todo |
+| B2 | Single-value pattern constraint | groundwork for AC-15 | - | done |
 | B3 | List, filter, search, sort and page products | AC-2 to AC-17, AC-21, AC-25 | B1, B2 | todo |
 | B4 | Get one product, end to end | AC-1, AC-18 to AC-20, AC-22 to AC-24, AC-26 | B3 | todo |
 
@@ -117,8 +117,8 @@ Why: Spring joins repeated parameters with a comma, so `sort=name&sort=asc` woul
 - `SinglePatternValidator implements ConstraintValidator<SinglePattern, Object>`: `null` valid; otherwise valid only if the value is a `String` that fully matches `regexp` (compiled in `initialize`).
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-api-rules.sh` ends with `OK`; `./mvnw verify` green
+- [x] Tests above written and passing
+- [x] `bash scripts/check-api-rules.sh` ends with `OK`; `./mvnw verify` green
 
 ---
 
